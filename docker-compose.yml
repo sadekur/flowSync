@@ -8,7 +8,7 @@
 #   open https://localhost
 #
 # Secrets come from the shell (or a .env next to this file, which Compose
-# reads for ${…} interpolation). Mongo and Redis are only on the internal
+# reads for ${…} interpolation). Postgres and Redis are only on the internal
 # network; nothing but Nginx publishes a port.
 
 services:
