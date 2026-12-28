@@ -15,8 +15,8 @@ export const sendMessageSchema = z.object({
 // catches up on anything missed (e.g. while the socket was reconnecting).
 export const listMessagesQuerySchema = z
   .object({
-    before: objectIdSchema.optional(),
-    after: objectIdSchema.optional(),
+    before: idSchema.optional(),
+    after: idSchema.optional(),
     limit: z.coerce.number().int().min(1).max(50).default(30),
   })
   .refine((q) => !(q.before && q.after), { message: "use either before or after, not both" });
