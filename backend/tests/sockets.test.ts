@@ -10,7 +10,7 @@ import {
   settle,
   type ClientSocket,
 } from "./helpers/sockets";
-import { Message } from "../src/models/Message";
+import { prisma } from "../src/config/db";
 
 let server: TestServer;
 const open: ClientSocket[] = [];
