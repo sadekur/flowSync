@@ -21,7 +21,7 @@ Identical in `GET /api/notifications` and the `notification:new` socket event:
   read: boolean;
   actor: { _id: string; name: string } | null;   // null only if the user no longer exists
   workspace: string;                             // workspace id
-  project: string;                               // project ObjectId — the click target
+  project: string;                               // project id — the click target
   task?: string;                                 // task ObjectId (task_* types)
   message?: string;                              // message ObjectId (message type)
   preview: string;                               // task title / message snippet, snapshotted at creation
