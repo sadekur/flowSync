@@ -28,7 +28,7 @@ export function ChatPanel({
   initialHasOlder,
 }: {
   workspaceId: string;
-  // Canonical ObjectId — must match `message.project` on incoming events.
+  // The project's id, not its slug — must match `message.project` on incoming events.
   projectId: string;
   currentUserId: string;
   members: User[];
