@@ -353,7 +353,8 @@
   - `vercel build` passes locally, including `prisma migrate deploy`, and the API bundle contains Prisma's query compiler
   - Browser check (logged out): `/login` loads, and `/invite` with a made-up token shows "invalid or has expired" from the API; no app console errors, only a browser extension's hydration warning on `<body>`
   - Dockerfile and docker-compose moved to Postgres, but **not run** (no Docker on this machine)
-  - Still to do: a permanent local database and `DATABASE_URL` in `.env`, a hosted database connected in Vercel, then ship to `release`
+  - Neon Postgres `flowsync-postgres` (free plan, Singapore) created and connected to production and preview. A preview deploy applied the migration there; health reported both stores connected, and `invites/lookup` gave 400 for a made-up token
+  - Still to do (user): create the local role and databases (`README.md`), a logged-in pass, then ship to `release`. Production will start with an empty database, so everyone registers again
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
