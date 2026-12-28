@@ -124,7 +124,7 @@ socket.on("user:offline", ({ projectId, userId }) => …)
 
 Sent to everyone in `project:{projectId}` when a user's **first** socket joins the room (`user:online`) or their **last** socket leaves it — by `project:leave` or disconnect (`user:offline`). Presence is per project room, not global.
 
-Presence lives **only in Redis** (never Mongo): one hash per project, `presence:project:{projectId}`, field = userId, value = the number of that user's sockets in the room. Multi-tab semantics fall out of the count: a second tab bumps it without another `user:online`, closing one of two tabs doesn't fire `user:offline` while the other stays connected. The keys carry a 24 h TTL (refreshed on every change) purely as a crash guard. Clients also get the full snapshot from the `project:join` ack, so the online list renders correctly even when a page loads after everyone else already joined.
+Presence lives **only in Redis** (never Postgres): one hash per project, `presence:project:{projectId}`, field = userId, value = the number of that user's sockets in the room. Multi-tab semantics fall out of the count: a second tab bumps it without another `user:online`, closing one of two tabs doesn't fire `user:offline` while the other stays connected. The keys carry a 24 h TTL (refreshed on every change) purely as a crash guard. Clients also get the full snapshot from the `project:join` ack, so the online list renders correctly even when a page loads after everyone else already joined.
 
 ### `typing:start` / `typing:stop` (server → client)
 
