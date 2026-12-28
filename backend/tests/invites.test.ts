@@ -216,6 +216,18 @@ describe("POST /api/invites/accept", () => {
     expect((await bob.client.post("/api/invites/accept", { token })).status).toBe(400);
   });
 
+  it("lets only one of several racing requests redeem the link", async () => {
+    const { owner, membersPath } = await ownerWithWorkspace();
+    const bob = await registerUser(server.url, "Bob");
+    await owner.client.post(membersPath, { email: bob.email });
+    const token = inviteToken(bob.email);
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => bob.client.post("/api/invites/accept", { token })),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400, 400, 400, 400]);
+  });
+
   it("refuses a different account (403) and leaves the invite usable", async () => {
     const { owner, ws, membersPath } = await ownerWithWorkspace();
     const email = freshEmail();
