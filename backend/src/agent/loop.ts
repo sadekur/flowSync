@@ -5,12 +5,15 @@ import { ApiError } from "../middleware/errorHandler";
 import { logger } from "../utils/logger";
 import { runTool, toolDefinitions, type AgentContext } from "./tools";
 
-/** Has a free tier: https://ai.google.dev/gemini-api/docs/pricing */
-const MODEL = "gemini-helium";
+/**
+ * Free tier: https://ai.google.dev/gemini-api/docs/pricing. The bigger free
+ * model, gemini-helium, took over a minute per request there; this one, 1–2 s.
+ */
+const MODEL = "gemini-3.5-flash-lite";
 /** Requests to Gemini per question, so a confused run can't go on (and use up the free quota) forever. */
 const MAX_TURNS = 5;
-/** For the whole run, all turns included. Well under Vercel's 300 s function limit. */
-const RUN_TIMEOUT_MS = 90_000;
+/** For the whole run, all turns included: someone is watching "Thinking…". */
+export const RUN_TIMEOUT_MS = 30_000;
 
 const SYSTEM_PROMPT = `You are the assistant inside FlowSync, a team task app. You answer questions about the project the user has open.
 
@@ -98,7 +101,7 @@ async function askGemini(
   signal: AbortSignal,
 ): Promise<Interactions.Interaction> {
   try {
-    return await client.interactions.create(
+    const request = client.interactions.create(
       {
         model: MODEL,
         system_instruction: SYSTEM_PROMPT,
@@ -110,6 +113,13 @@ async function askGemini(
       },
       { signal, maxRetries: 1 },
     );
+    // The SDK only applies the signal until the reply starts, not while its body
+    // is still arriving, so stop waiting ourselves as well.
+    const timedOut = new Promise<never>((_, reject) => {
+      if (signal.aborted) reject(signal.reason);
+      else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+    return await Promise.race([request, timedOut]);
   } catch (err) {
     // The details (bad key, quota, …) are for the server log, not the user.
     logger.error("Gemini API request failed", err);

@@ -266,10 +266,10 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **A handwritten loop on the Gemini Interactions API** (`backend/src/agent/loop.ts`), not LangChain or a hosted agent. Learning how the loop works is the goal, and step 2 (approval before an action) needs control over it anyway.
 - **The server decides what the agent may see, not the prompt.** The route runs the normal membership checks first, and tools get the project and user from that request. The model can't name another project, because no tool accepts one. Task text can contain instructions aimed at the AI; with read-only tools limited to one project, the worst result is a wrong answer.
 - **Code works out "overdue"**, not the model. Due dates are whole days stored as midnight UTC, compared with the asker's own calendar day.
-- **Use is capped:** 20 questions an hour per person, 200 a day for the whole app (sign-up is open, so a per-person limit alone isn't enough), 5 turns and 90 s per question.
+- **Use is capped:** 20 questions an hour per person, 200 a day for the whole app (sign-up is open, so a per-person limit alone isn't enough), 5 turns and 30 s per question.
 - **`GEMINI_API_KEY` is optional.** Without it this feature answers 503 and the rest of the app works.
 - **Gemini, because it has a free tier** (the user's choice, for learning). The first version used the Claude API, which has none; only `loop.ts` and the tool format changed. The price: low free quotas, and Google may use free-tier content to improve its products.
-- **`gemini-helium` at `low` thinking**, set in `loop.ts`. `store: false`: the full history is sent every turn, so the loop stays visible and Google isn't asked to keep the conversation.
+- **`gemini-3.5-flash-lite` at `low` thinking**, set in `loop.ts`. `gemini-helium` was tried first, but on the free tier one request took over a minute (measured 2026-12-28), so the box seemed stuck; flash-lite took 1 to 2 seconds. `store: false`: the full history is sent every turn, so the loop stays visible and Google isn't asked to keep the conversation.
 - **Tests run the real SDK against a local fake server**, so they check what is really sent and never use the quota. They can't tell whether the model's answers are good; that needs evals, planned for later.
 - **Due dates in the UI.** The API always had `dueDate`, but no form set it, so nothing could ever be overdue. The new-task form now has an optional date, and task cards show it.
 
