@@ -162,7 +162,7 @@ describe("message:send", () => {
     await f.owner.client.delete(`/api/workspaces/${f.workspace._id}/members/${f.member.id}`);
 
     expect(await send(member, f.project._id, "after")).toEqual({ ok: false, error: "Project not found" });
-    expect(await Message.countDocuments({ text: "after" })).toBe(0);
+    expect(await prisma.message.count({ where: { text: "after" } })).toBe(0);
   });
 
   it("rate-limits each user to 20 sends per 10 s across all of their sockets", async () => {
