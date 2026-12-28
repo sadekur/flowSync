@@ -1,5 +1,5 @@
-import type { TaskDocument } from "../models/Task";
 import type { NotificationDto } from "../services/notification.service";
+import type { TaskDto } from "../utils/dto";
 import { projectRoom, userRoom, type IoServer } from "./types";
 
 /**
