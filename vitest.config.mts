@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Two projects share one runner (`npm test`):
-// - backend: real Express + Socket.IO server against a local *test* Mongo
+// - backend: real Express + Socket.IO server against a local *test* Postgres
 //   database and Redis DB (see backend/tests/setup/env.ts), run one file at a
 //   time because every file shares that database and resets it between tests.
 // - frontend: Redux slices, socketMiddleware and components in jsdom, with the
