@@ -42,12 +42,13 @@ export async function startTestServer(): Promise<TestServer> {
 }
 
 /**
- * Empties every collection (keeping indexes) and the test Redis DB: cache,
- * presence and rate-limit keys. Run before each test so tests can't see each
- * other's data or rate-limit counters.
+ * Empties every table and the test Redis DB: cache, presence and rate-limit
+ * keys. Run before each test so tests can't see each other's data or
+ * rate-limit counters.
  */
 export async function resetData(): Promise<void> {
-  await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})));
+  // Every other table references one that references User, so CASCADE gets all.
+  await prisma.$executeRaw`TRUNCATE TABLE "User" CASCADE`;
   await redis.flushdb();
   testOutbox.length = 0;
   testMailControl.failNext = 0;
