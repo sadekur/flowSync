@@ -1,6 +1,5 @@
 import type { AddressInfo } from "node:net";
-import mongoose from "mongoose";
-import { connectDB, disconnectDB } from "../../src/config/db";
+import { connectDB, disconnectDB, prisma } from "../../src/config/db";
 import { connectRedis, disconnectRedis, redis } from "../../src/config/redis";
 import { setIo } from "../../src/sockets/emitter";
 import { testMailControl, testOutbox } from "../../src/utils/mailer";
