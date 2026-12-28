@@ -131,7 +131,7 @@ Browser → Next.js (Server + Client Components) → Express API + Socket.IO →
 `requireAuth` (verifies access-token cookie, sets `req.userId`) → `requireCsrf` (mutations only) → `asyncHandler(loadWorkspace | loadProject | loadTask)` (attaches the doc to `req`, 404 if missing) → `requireWorkspaceMember` / `requireWorkspaceOwner` → `asyncHandler(controller)` → `services/*`.
 
 - Throw `ApiError(status, message)` (from `middleware/errorHandler.ts`) for expected failures; zod validators' `ZodError`s are turned into `400` with per-field `issues` by the same handler. Wrap every async handler/middleware in `asyncHandler`.
-- Workspace/project URL params accept **either an ObjectId or a slug** — `idOrSlugFilter` in `middleware/membership.ts` resolves both, so routes and controllers don't care which the frontend linked to. Slugs are generated once at creation (`utils/slug.ts`) and never change on rename.
+- Workspace/project URL params accept **either an id or a slug** — `idOrSlugFilter` in `middleware/membership.ts` resolves both, so routes and controllers don't care which the frontend linked to. Slugs are generated once at creation (`utils/slug.ts`) and never change on rename.
 - `req.workspace` / `req.project` / `req.task` / `req.userId` are typed via `backend/src/types/express.d.ts`.
 - Cascading deletes are the database's job (`onDelete: Cascade` in `schema.prisma`). When you add a model that references a workspace, project or task, declare the relation with it, and index the foreign key.
 
