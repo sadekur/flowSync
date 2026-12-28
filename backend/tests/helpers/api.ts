@@ -97,7 +97,7 @@ export async function registerUser(baseUrl: string, name = "user"): Promise<Test
  * gets an invite (see services/invite.service.ts).
  */
 export async function markVerified(user: TestUser): Promise<void> {
-  await User.updateOne({ _id: user.id }, { $set: { emailVerifiedAt: new Date() } });
+  await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
 }
 
 export interface Fixture {
