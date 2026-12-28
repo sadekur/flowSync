@@ -38,7 +38,8 @@ flowSync/
 ├── src/test/                    # frontend test helpers: fakeSocket.ts, factories.ts, render.tsx (component tests sit next to the code as *.test.tsx)
 ├── vitest.config.mts            # two projects: backend (node, files serial) + frontend (jsdom)
 ├── vercel.json                  # Vercel Services: `web` (Next.js) + `api` (Express, entry backend/src/vercel.ts), both root "."
-├── Dockerfile, docker-compose.yml, deploy/   # self-hosting: one image, Nginx (TLS + headers) in front, Mongo, Redis
+├── Dockerfile, docker-compose.yml, deploy/   # self-hosting: one image, Nginx (TLS + headers) in front, Postgres, Redis
+├── prisma/, prisma.config.ts    # schema.prisma, migrations (committed SQL), Prisma CLI config
 └── docs/api/                    # one .md per REST endpoint
 ```
 
