@@ -3,9 +3,8 @@ import type { Task } from "@/types/api";
 import { socketDisconnect } from "./socketSlice";
 import type { RootState } from "./index";
 
-// Newest first, matching GET .../tasks (createdAt: -1). ObjectIds are
-// time-ordered hex strings of equal length, so a plain string compare sorts
-// without parsing dates.
+// Newest first, matching GET .../tasks. Ids are UUIDv7: time-ordered strings
+// of equal length, so a plain string compare sorts without parsing dates.
 const tasksAdapter = createEntityAdapter({
   selectId: (task: Task) => task._id,
   sortComparer: (a, b) => (a._id < b._id ? 1 : a._id > b._id ? -1 : 0),
