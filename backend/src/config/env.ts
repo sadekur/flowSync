@@ -8,7 +8,9 @@ loadEnv({ path: path.resolve(__dirname, "../../../.env"), quiet: true });
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
-  MONGO_URI: z.string().min(1, "MONGO_URI is required"),
+  DATABASE_URL: z
+    .string({ error: "DATABASE_URL is required" })
+    .regex(/^postgres(ql)?:\/\//, "DATABASE_URL must be a postgresql:// URL"),
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
   JWT_ACCESS_SECRET: z.string().min(16, "JWT_ACCESS_SECRET must be a long random value"),
   JWT_REFRESH_SECRET: z.string().min(16, "JWT_REFRESH_SECRET must be a long random value"),
