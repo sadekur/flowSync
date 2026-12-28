@@ -5,6 +5,7 @@
 !.env.example
 deploy/nginx/certs
 backend/dist
+backend/src/generated
 .next
 *.pem
 *.tsbuildinfo
