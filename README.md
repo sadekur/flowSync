@@ -44,7 +44,8 @@ flowSync/
 
 ```bash
 npm install
-cp .env.example .env    # fill in real values (JWT secrets, DB URIs)
+cp .env.example .env    # fill in real values (JWT secrets, DB URLs)
+npm run db:deploy       # create the tables
 ```
 
 ## Common commands (run from repo root)
