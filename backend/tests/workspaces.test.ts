@@ -79,7 +79,7 @@ describe("create, list and read", () => {
   it("answers 403 to a non-member and 404 to a workspace that doesn't exist", async () => {
     const f = await createFixture(server.url);
     expect((await f.outsider.client.get(`/api/workspaces/${f.workspace._id}`)).status).toBe(403);
-    expect((await f.outsider.client.get("/api/workspaces/000000000000000000000000")).status).toBe(404);
+    expect((await f.outsider.client.get("/api/workspaces/00000000-0000-7000-8000-000000000000")).status).toBe(404);
     expect((await f.outsider.client.get("/api/workspaces/no-such-slug")).status).toBe(404);
   });
 });
