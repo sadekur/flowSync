@@ -43,7 +43,7 @@ socket.emit("project:join", { projectId }, (res) => …)
 - Joins room `project:{projectId}` if the user is a member of the project's workspace (same rule as `requireWorkspaceMember`).
 - On success the socket is also registered in Redis presence for the room (see `user:online` below) and the ack returns the current online snapshot: `{ ok: true, onlineUserIds: string[] }`.
 - Errors:
-  - `"Invalid projectId"`: not an ObjectId
+  - `"Invalid projectId"`: not a UUID
   - `"Project not found"`: the project doesn't exist **or** the user isn't a member. Both cases return the same error on purpose, so project ids can't be probed.
   - `"Internal error"`
 
