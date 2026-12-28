@@ -84,8 +84,9 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
 }
 
 export async function login(input: LoginInput): Promise<AuthResult> {
-  const user = await User.findOne({ email: input.email }).select("+passwordHash");
-  if (!user || !(await user.comparePassword(input.password))) {
+  // The one query that reads the hash. Responses go through toUserDto, which drops it.
+  const user = await prisma.user.findUnique({ where: { email: input.email }, omit: { passwordHash: false } });
+  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
     throw new ApiError(401, "Invalid email or password");
   }
 
