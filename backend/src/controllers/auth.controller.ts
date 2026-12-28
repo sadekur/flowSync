@@ -18,7 +18,7 @@ export async function register(req: Request, res: Response): Promise<void> {
   setAuthCookies(res, tokens);
   // `workspace` / `inviteError` only appear when an inviteToken was sent.
   res.status(201).json({
-    user,
+    user: toUserDto(user),
     ...(input.inviteToken ? { workspace: joinedWorkspace, inviteError } : {}),
   });
 }
