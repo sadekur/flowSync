@@ -26,7 +26,7 @@ export interface AuthTokens {
 }
 
 export interface AuthResult {
-  user: UserDocument;
+  user: SafeUser;
   tokens: AuthTokens;
 }
 
