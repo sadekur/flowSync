@@ -41,7 +41,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "4000"
-      MONGO_URI: mongodb://mongo:27017/flowsync
+      DATABASE_URL: postgresql://flowsync:${POSTGRES_PASSWORD}@postgres:5432/flowsync
       REDIS_URL: redis://redis:6379
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET (openssl rand -hex 64)}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET (openssl rand -hex 64)}
