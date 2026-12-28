@@ -28,7 +28,7 @@ export async function login(req: Request, res: Response): Promise<void> {
   const { user, tokens } = await authService.login(input);
 
   setAuthCookies(res, tokens);
-  res.status(200).json({ user });
+  res.status(200).json({ user: toUserDto(user) });
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {
