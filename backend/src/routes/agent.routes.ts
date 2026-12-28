@@ -7,7 +7,7 @@ import * as agentController from "../controllers/agent.controller";
 
 export const agentRouter = Router();
 
-// The project is loaded and checked here, before Claude is involved, so the
+// The project is loaded and checked here, before Gemini is involved, so the
 // agent can only ever read a project its asker belongs to.
 agentRouter.post(
   "/workspaces/:workspaceId/projects/:projectId/ask",

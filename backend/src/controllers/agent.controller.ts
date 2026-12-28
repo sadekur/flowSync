@@ -4,8 +4,8 @@ import { ApiError } from "../middleware/errorHandler";
 import { isRateLimited } from "../utils/rateLimit";
 import { askAgentSchema } from "../validators/agent.validators";
 
-// Every question costs real money and anyone can sign up, so there is a limit
-// per person and one for the whole app.
+// The whole app shares one free Gemini quota and anyone can sign up, so there is
+// a limit per person and one for everybody together.
 const USER_LIMIT = 20;
 const USER_WINDOW_SECONDS = 60 * 60;
 const APP_LIMIT = 200;

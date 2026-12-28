@@ -1,14 +1,14 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import type { Interactions } from "@google/genai";
 import { z } from "zod";
 import { prisma } from "../config/db";
 import { TaskStatus } from "../generated/prisma/enums";
 import { listTasks } from "../services/task.service";
 
-// What the agent can do. Claude never touches the database: it asks for a tool
+// What the agent can do. Gemini never touches the database: it asks for a tool
 // by name, and runTool() below decides what really happens. Every tool here
 // only reads.
 
-/** Set by the server from the checked request, never by Claude. */
+/** Set by the server from the checked request, never by Gemini. */
 export interface AgentContext {
   projectId: string;
   userId: string;
@@ -25,15 +25,16 @@ const listTasksInput = z.strictObject({
   assignedToMeOnly: z.boolean().optional().describe("Only tasks assigned to the person asking."),
 });
 
-/** The menu sent to Claude: a name, when to use it, and the inputs it takes. */
-export const toolDefinitions: Anthropic.Beta.BetaTool[] = [
+/** The menu sent to Gemini: a name, when to use it, and the inputs it takes. */
+export const toolDefinitions: Interactions.Tool[] = [
   {
+    type: "function",
     name: "list_tasks",
     description:
       "Lists the tasks in the current project, newest first: title, description, status, assignee, due date, " +
       "and whether each is overdue. Call it for any question about the project's tasks or who is doing what. " +
       "Leave the filters out to get every task. `total` counts all matches, even when `tasks` is cut short.",
-    input_schema: z.toJSONSchema(listTasksInput) as Anthropic.Beta.BetaTool.InputSchema,
+    parameters: z.toJSONSchema(listTasksInput),
   },
 ];
 
@@ -48,7 +49,7 @@ async function runListTasks(rawInput: unknown, context: AgentContext): Promise<u
       return {
         task,
         dueDate,
-        // Worked out here, not by Claude: code doesn't get dates wrong.
+        // Worked out here, not by Gemini: code doesn't get dates wrong.
         overdue: dueDate !== null && dueDate < context.today && task.status !== "done",
       };
     })
@@ -81,7 +82,7 @@ async function runListTasks(rawInput: unknown, context: AgentContext): Promise<u
   };
 }
 
-/** Runs one tool Claude asked for and returns its result as text. Throws a ZodError on bad input. */
+/** Runs one tool Gemini asked for and returns its result as text. Throws a ZodError on bad input. */
 export async function runTool(name: string, input: unknown, context: AgentContext): Promise<string> {
   switch (name) {
     case "list_tasks":

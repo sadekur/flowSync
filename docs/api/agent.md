@@ -25,8 +25,8 @@ Body: `{ "question": string, "timeZone"?: string }`
 - **400** invalid body
 - **403** not a member, or missing CSRF header
 - **404** no such project in this workspace
-- **429** over 20 questions an hour for this user, or 200 a day for the whole app
-- **503** `ANTHROPIC_API_KEY` isn't set, the Claude API failed or timed out (90 s), or the agent didn't finish within 5 turns. In production every 5xx body says only `Internal Server Error`.
+- **429** over 20 questions an hour for this user, 200 a day for the whole app, or Google's free quota is used up
+- **503** `GEMINI_API_KEY` isn't set, the Gemini API failed or timed out (90 s), or the agent didn't finish within 5 turns. In production every 5xx body says only `Internal Server Error`.
 
 ## Tools
 
@@ -36,6 +36,6 @@ Body: `{ "question": string, "timeZone"?: string }`
 
 Tools take no project or user id. The server fixes both from the checked request.
 
-## What is sent to Anthropic
+## What is sent to Google
 
-The question, today's date, and what the tools return (task text and assignee names). Never emails, ids, chat messages or tokens.
+The question, today's date, and what the tools return (task text and assignee names). Never account emails, ids, chat messages or tokens. **On the free tier Google may use this content to improve its products**, so don't put anything confidential in tasks while using a free key.

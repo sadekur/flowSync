@@ -5,37 +5,27 @@ import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { createFixture, type Fixture } from "./helpers/api";
 import { env } from "../src/config/env";
 
-// The real SDK talks to this local stand-in for the Claude API, which plays
+// The real SDK talks to this local stand-in for the Gemini API, which plays
 // back scripted replies and records what it was sent.
 let server: TestServer;
-let claude: Server;
+let gemini: Server;
 let replies: { status?: number; body: unknown }[] = [];
 let requests: any[] = [];
 
-const message = (stop_reason: string, content: unknown[]) => ({
-  body: {
-    id: "msg_test",
-    type: "message",
-    role: "assistant",
-    model: "claude-opus-5-6",
-    content,
-    stop_reason,
-    stop_sequence: null,
-    usage: { input_tokens: 1, output_tokens: 1 },
-  },
-});
-const says = (text: string) => message("end_turn", [{ type: "text", text }]);
+const reply = (status: string, steps: unknown[]) => ({ body: { id: "int_test", status, steps } });
+const says = (text: string) => reply("completed", [{ type: "model_output", content: [{ type: "text", text }] }]);
 const calls = (input: unknown, name = "list_tasks") =>
-  message("tool_use", [
-    { type: "thinking", thinking: "", signature: "sig" },
-    { type: "tool_use", id: "toolu_1", name, input },
+  reply("requires_action", [
+    { type: "thought", signature: "sig" },
+    { type: "function_call", id: "call_1", name, arguments: input },
   ]);
-/** The tool_result blocks in the last message of request `n`. */
-const toolResults = (n: number) => requests[n].messages.at(-1).content;
+/** The tool result that ends the history of request `n`. */
+const toolResult = (n: number) => requests[n].input.at(-1);
+const resultData = (n: number) => JSON.parse(toolResult(n).result[0].text);
 
 beforeAll(async () => {
   server = await startTestServer();
-  claude = createServer((req, res) => {
+  gemini = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
@@ -44,19 +34,19 @@ beforeAll(async () => {
       res.writeHead(reply.status ?? 200, { "content-type": "application/json" }).end(JSON.stringify(reply.body));
     });
   });
-  await new Promise<void>((resolve) => claude.listen(0, "127.0.0.1", resolve));
-  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${(claude.address() as AddressInfo).port}`;
+  await new Promise<void>((resolve) => gemini.listen(0, "127.0.0.1", resolve));
+  process.env.GOOGLE_GEMINI_BASE_URL = `http://127.0.0.1:${(gemini.address() as AddressInfo).port}`;
 });
 afterAll(async () => {
-  claude.closeAllConnections();
-  await new Promise((resolve) => claude.close(resolve));
+  gemini.closeAllConnections();
+  await new Promise((resolve) => gemini.close(resolve));
   await server.close();
 });
 beforeEach(async () => {
   await resetData();
   replies = [];
   requests = [];
-  env.ANTHROPIC_API_KEY = "test-key";
+  env.GEMINI_API_KEY = "test-key";
 });
 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -74,7 +64,7 @@ async function addTasks(f: Fixture): Promise<void> {
 }
 
 describe("POST …/ask", () => {
-  it("runs the tool Claude asks for, sends back the result, and returns the answer", async () => {
+  it("runs the tool Gemini asks for, sends back the result, and returns the answer", async () => {
     const f = await createFixture(server.url);
     await addTasks(f);
     replies = [calls({ overdueOnly: true }), says("One task is overdue: Late.")];
@@ -87,11 +77,12 @@ describe("POST …/ask", () => {
       steps: [{ tool: "list_tasks", input: { overdueOnly: true } }],
     });
     expect(requests).toHaveLength(2);
-    expect(requests[0].messages[0].content).toContain(`Today is ${day(0)}.`);
-    // The reply is replayed unedited, thinking block included.
-    expect(requests[1].messages[1].content).toHaveLength(2);
-    expect(toolResults(1)[0].tool_use_id).toBe("toolu_1");
-    expect(JSON.parse(toolResults(1)[0].content)).toEqual({
+    expect(requests[0].input[0].content[0].text).toContain(`Today is ${day(0)}.`);
+    expect(requests[0].store).toBe(false);
+    // The reply is replayed unedited, "thought" step included.
+    expect(requests[1].input.slice(1, 3)).toEqual((calls({ overdueOnly: true }).body as any).steps);
+    expect(toolResult(1).call_id).toBe("call_1");
+    expect(resultData(1)).toEqual({
       total: 1,
       tasks: [
         {
@@ -115,7 +106,7 @@ describe("POST …/ask", () => {
 
     await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
 
-    const titles = (n: number) => JSON.parse(toolResults(n)[0].content).tasks.map((t: any) => t.title);
+    const titles = (n: number) => resultData(n).tasks.map((t: any) => t.title);
     expect(titles(1)).toEqual(["Late but done"]);
     expect(titles(2)).toEqual(["No date"]);
   });
@@ -127,8 +118,9 @@ describe("POST …/ask", () => {
     const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
 
     expect(res.status).toBe(200);
-    expect(toolResults(1)[0].is_error).toBe(true);
-    expect(toolResults(2)[0]).toMatchObject({ is_error: true, content: expect.stringContaining("Unknown tool") });
+    expect(toolResult(1).is_error).toBe(true);
+    expect(toolResult(2).is_error).toBe(true);
+    expect(toolResult(2).result[0].text).toContain("Unknown tool");
   });
 
   it("stops after five turns", async () => {
@@ -138,32 +130,38 @@ describe("POST …/ask", () => {
     expect(requests).toHaveLength(5);
   });
 
-  it("handles a refusal, a cut-off reply and an API error", async () => {
+  it("handles an empty reply, a cut-off reply, a used-up quota and an API error", async () => {
     const f = await createFixture(server.url);
     const ask = () => f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
 
-    replies = [message("refusal", [])];
-    expect((await ask()).body.answer).toMatch(/can't help/);
+    replies = [reply("completed", [])];
+    expect((await ask()).status).toBe(503);
 
     // The half-written tool call must not run.
-    replies = [message("max_tokens", [{ type: "tool_use", id: "toolu_1", name: "list_tasks", input: {} }])];
+    replies = [reply("incomplete", [{ type: "function_call", id: "call_1", name: "list_tasks", arguments: {} }])];
     expect((await ask()).status).toBe(503);
     expect(requests).toHaveLength(2);
 
-    replies = [{ status: 401, body: { type: "error", error: { type: "authentication_error", message: "secret detail" } } }];
+    const failure = (status: number) => ({ status, body: { error: { code: status, message: "secret detail" } } });
+    replies = [failure(429), failure(429)]; // the SDK retries once
+    const limited = await ask();
+    expect(limited.status).toBe(429);
+    expect(limited.body.error).toMatch(/free AI limit/);
+
+    replies = [failure(401)];
     const failed = await ask();
     expect(failed.status).toBe(503);
     expect(failed.body.error).not.toContain("secret detail");
   });
 
-  it("is for members only, with CSRF and valid input, and never reaches Claude otherwise", async () => {
+  it("is for members only, with CSRF and valid input, and never reaches Gemini otherwise", async () => {
     const f = await createFixture(server.url);
     const path = `${f.projectPath}/ask`;
     expect((await f.outsider.client.post(path, { question: "?" })).status).toBe(403);
     expect((await f.owner.client.post(path, { question: "?" }, { csrf: false })).status).toBe(403);
     expect((await f.owner.client.post(path, { question: " " })).status).toBe(400);
     expect((await f.owner.client.post(path, { question: "?", timeZone: "Mars/Base" })).status).toBe(400);
-    env.ANTHROPIC_API_KEY = undefined;
+    env.GEMINI_API_KEY = undefined;
     expect((await f.owner.client.post(path, { question: "?" })).status).toBe(503);
     expect(requests).toHaveLength(0);
   });

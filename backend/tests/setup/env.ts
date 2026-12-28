@@ -37,8 +37,8 @@ Object.assign(process.env, {
   // load: tests capture mail in testOutbox and must never reach an SMTP server.
   APP_URL: "http://localhost:3000",
   SMTP_URL: "",
-  // Same for the Claude API: no key, and an address nothing listens on. The
+  // Same for the Gemini API: no key, and an address nothing listens on. The
   // agent tests point this at a local fake server.
-  ANTHROPIC_API_KEY: "",
-  ANTHROPIC_BASE_URL: "http://127.0.0.1:1",
+  GEMINI_API_KEY: "",
+  GOOGLE_GEMINI_BASE_URL: "http://127.0.0.1:1",
 });

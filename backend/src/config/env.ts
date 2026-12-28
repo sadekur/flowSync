@@ -49,9 +49,9 @@ const envSchema = z.object({
   // Brevo only sends from a sender address verified in its dashboard, so
   // production must set this to that address. Mailtrap accepts anything.
   MAIL_FROM: z.string().min(1).default("FlowSync <no-reply@flowsync.test>"),
-  // Claude API key for the "Ask AI" agent. Unset: that one feature answers 503
+  // Google Gemini API key for the "Ask AI" agent. Unset: that one feature answers 503
   // and everything else works.
-  ANTHROPIC_API_KEY: z
+  GEMINI_API_KEY: z
     .string()
     .optional()
     .transform((value) => value?.trim() || undefined),
