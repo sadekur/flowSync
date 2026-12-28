@@ -42,7 +42,7 @@ export async function cacheAside<T>(key: string, ttlSeconds: number, load: () =>
 }
 
 /**
- * Drops keys after the Mongo write that made them stale. Called *after* the
+ * Drops keys after the database write that made them stale. Called *after* the
  * write, so the next read reloads the new state. A failed delete is logged,
  * not thrown — the write already succeeded, and the TTL bounds how long the
  * stale value can live.
