@@ -4,7 +4,11 @@
 
 FROM node:24-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+# openssl: Prisma's migration engine needs it (here and in the runtime stage).
+RUN apk add --no-cache openssl
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+# postinstall generates the Prisma client from prisma/schema.prisma.
 RUN npm ci
 COPY . .
 # NEXT_PUBLIC_* are inlined at build time. Left unset, the browser talks to
