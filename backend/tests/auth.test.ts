@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { registerUser, TestClient } from "./helpers/api";
+import { signAccessToken, signRefreshToken } from "../src/utils/jwt";
 
 let server: TestServer;
 
