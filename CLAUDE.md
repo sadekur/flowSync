@@ -30,8 +30,9 @@ flowSync/
 ├── next.config.ts, postcss.config.mjs, eslint.config.mjs
 ├── src/, public/                # the Next.js app (App Router)
 ├── backend/src/                 # Express + Socket.IO API — no config file of its own (see below)
-│   ├── config/                  # env.ts (dotenv+zod), db.ts (Mongoose), redis.ts (ioredis)
-│   ├── controllers/, models/, routes/, services/, middleware/, validators/, utils/, types/
+│   ├── config/                  # env.ts (dotenv+zod), db.ts (Prisma client), redis.ts (ioredis)
+│   ├── generated/prisma/        # generated Prisma client (gitignored; `postinstall` creates it)
+│   ├── controllers/, routes/, services/, middleware/, validators/, utils/, types/
 │   └── sockets/handlers/        # Socket.IO event handlers (added from Step 6 onward)
 ├── backend/tests/               # Vitest: setup/env.ts (test DB guard), helpers/ (server, api client, sockets), *.test.ts
 ├── src/test/                    # frontend test helpers: fakeSocket.ts, factories.ts, render.tsx (component tests sit next to the code as *.test.tsx)
