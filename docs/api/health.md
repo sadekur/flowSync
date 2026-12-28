@@ -12,7 +12,7 @@ No auth required. Checks live connectivity to PostgreSQL and Redis.
   "status": "ok",
   "uptime": 12.345,
   "timestamp": "2026-09-03T11:48:00.000Z",
-  "mongo": "connected",
+  "postgres": "connected",
   "redis": "connected"
 }
 ```
