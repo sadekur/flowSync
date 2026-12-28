@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { registerUser, TestClient, type TestUser } from "./helpers/api";
 import { testOutbox } from "../src/utils/mailer";
-import { AuthToken } from "../src/models/AuthToken";
+import { prisma } from "../src/config/db";
 
 let server: TestServer;
 
