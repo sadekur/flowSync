@@ -83,7 +83,7 @@ describe("handshake", () => {
 });
 
 describe("project:join / project:leave", () => {
-  it("lets a member join by ObjectId and returns the presence snapshot", async () => {
+  it("lets a member join by id and returns the presence snapshot", async () => {
     const f = await createFixture(server.url);
     const socket = await connect(server.url, f.member);
     const res = await join(socket, f.project._id);
