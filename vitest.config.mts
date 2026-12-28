@@ -23,6 +23,7 @@ export default defineConfig({
           name: "backend",
           environment: "node",
           include: ["backend/tests/**/*.test.ts"],
+          globalSetup: ["backend/tests/setup/migrate.ts"],
           setupFiles: ["backend/tests/setup/env.ts"],
           fileParallelism: false,
           testTimeout: 15_000,
