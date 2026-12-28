@@ -234,8 +234,8 @@ export async function verifyEmail(token: string): Promise<void> {
   await markEmailVerified(userId);
 }
 
-export async function getProfile(userId: string): Promise<UserDocument> {
-  const user = await User.findById(userId);
+export async function getProfile(userId: string): Promise<SafeUser> {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw new ApiError(401, "User no longer exists");
   }
