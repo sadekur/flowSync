@@ -83,7 +83,7 @@ describe("POST /api/workspaces/:id/members", () => {
 
     const token = inviteToken(email);
     expect(invitesTo(email)[0]?.html).toContain("/invite#token=");
-    const stored = await WorkspaceInvite.find().lean();
+    const stored = await prisma.workspaceInvite.findMany();
     expect(stored).toHaveLength(1);
     expect(JSON.stringify(stored)).not.toContain(token);
 
