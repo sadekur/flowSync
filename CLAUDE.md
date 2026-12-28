@@ -102,7 +102,7 @@ Browser automation must not register or log in accounts, so check the pages that
 ## Architecture
 
 ```
-Browser → Next.js (Server + Client Components) → Express API + Socket.IO → Redis (presence/cache/pub-sub) → MongoDB (persistent data)
+Browser → Next.js (Server + Client Components) → Express API + Socket.IO → Redis (presence/cache/pub-sub) → PostgreSQL (persistent data)
 ```
 
 - **MongoDB** — permanent data (users, workspaces, projects, tasks, messages, notifications) via Mongoose.
