@@ -100,7 +100,7 @@ describe("project:join / project:leave", () => {
 
     expect(await join(member, f.project.slug)).toEqual({ ok: false, error: "Invalid projectId" });
     expect(await join(member, "nope")).toEqual({ ok: false, error: "Invalid projectId" });
-    const missing = await join(member, "000000000000000000000000");
+    const missing = await join(member, "00000000-0000-7000-8000-000000000000");
     const forbidden = await join(outsider, f.project._id);
     // The same answer for both, so ids can't be probed.
     expect(missing).toEqual({ ok: false, error: "Project not found" });
