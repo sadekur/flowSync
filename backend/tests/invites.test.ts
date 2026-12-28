@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { markVerified, registerUser, TestClient, type TestUser } from "./helpers/api";
 import { testMailControl, testOutbox } from "../src/utils/mailer";
-import { WorkspaceInvite } from "../src/models/WorkspaceInvite";
+import { prisma } from "../src/config/db";
 
 let server: TestServer;
 
