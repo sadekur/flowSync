@@ -1,5 +1,5 @@
 # Self-hosted FlowSync: Nginx (TLS + security headers) in front of the Next.js
-# frontend and the Express + Socket.IO backend, with MongoDB and Redis.
+# frontend and the Express + Socket.IO backend, with PostgreSQL and Redis.
 # Same shape as the Vercel deploy: one public origin, /api and /socket.io
 # routed to the backend, everything else to the frontend.
 #
