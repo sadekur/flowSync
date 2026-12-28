@@ -6,7 +6,7 @@ Real-time team collaboration platform (auth, workspaces/projects, tasks, chat, p
 
 - **Frontend** — Next.js (App Router) + React + TypeScript + Tailwind CSS + Redux Toolkit + Socket.IO client
 - **Backend** — Node.js + Express + TypeScript + Socket.IO + JWT
-- **Database** — MongoDB + Mongoose
+- **Database** — PostgreSQL + Prisma 7
 - **Real-time / cache** — Redis
 
 ## Repo layout
