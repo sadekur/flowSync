@@ -8,7 +8,7 @@ const taskFields = {
   title: z.string().trim().min(1, "title is required").max(200, "title is too long"),
   description: z.string().trim().max(2000, "description is too long").optional(),
   status: statusSchema,
-  assignee: objectIdSchema.optional(),
+  assignee: idSchema.optional(),
   dueDate: z.coerce.date().optional(),
 };
 
