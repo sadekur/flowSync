@@ -2,7 +2,7 @@ import { redis } from "../config/redis";
 import { logger } from "../utils/logger";
 import { projectRoom, type IoSocket } from "./types";
 
-// Presence lives only in Redis, never Mongo (DECISIONS.md): one hash per
+// Presence lives only in Redis, never Postgres (DECISIONS.md): one hash per
 // project, field = userId, value = the number of that user's sockets in the
 // room. The count makes multiple tabs behave: the first socket broadcasts
 // `user:online`, and `user:offline` fires only when the last socket leaves,
