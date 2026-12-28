@@ -94,5 +94,5 @@ function sessionUserId(req: Request): string | undefined {
 
 export async function me(req: Request, res: Response): Promise<void> {
   const user = await authService.getProfile(req.userId as string);
-  res.status(200).json({ user });
+  res.status(200).json({ user: toUserDto(user) });
 }
