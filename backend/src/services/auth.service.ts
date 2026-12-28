@@ -118,18 +118,28 @@ const RESET_REQUEST_WINDOW_SECONDS = 60 * 60;
 /**
  * Creates a single-use token for `purpose` and returns the raw value to email.
  * One live token per user and purpose: a new one retires the previous one.
+ * Also clears out everyone's expired tokens, since Postgres has no TTL index.
  */
-async function issueEmailedToken(userId: UserDocument["_id"], purpose: AuthTokenPurpose, ttlMs: number): Promise<string> {
+async function issueEmailedToken(userId: string, purpose: AuthTokenPurpose, ttlMs: number): Promise<string> {
   const token = generateEmailedToken();
-  await AuthToken.deleteMany({ user: userId, purpose });
-  await AuthToken.create({ user: userId, purpose, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + ttlMs) });
+  await prisma.$transaction([
+    prisma.authToken.deleteMany({ where: { OR: [{ userId, purpose }, { expiresAt: { lte: new Date() } }] } }),
+    prisma.authToken.create({
+      data: { userId, purpose, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + ttlMs) },
+    }),
+  ]);
   return token;
 }
 
-/** Atomically redeems a token (two racing requests can't both succeed). Returns its user id, or null. */
-async function redeemEmailedToken(token: string, purpose: AuthTokenPurpose) {
-  const doc = await AuthToken.findOneAndDelete({ tokenHash: hashToken(token), purpose, expiresAt: { $gt: new Date() } });
-  return doc?.user ?? null;
+/** Redeems a token and returns its user id, or null. */
+async function redeemEmailedToken(token: string, purpose: AuthTokenPurpose): Promise<string | null> {
+  const row = await prisma.authToken.findUnique({
+    where: { tokenHash: hashToken(token), purpose, expiresAt: { gt: new Date() } },
+  });
+  if (!row) return null;
+  // The delete decides who wins: of two racing requests, only one removes the row.
+  const { count } = await prisma.authToken.deleteMany({ where: { id: row.id } });
+  return count === 1 ? row.userId : null;
 }
 
 /**
