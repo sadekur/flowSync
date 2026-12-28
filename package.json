@@ -2,7 +2,7 @@
   "name": "flowsync",
   "version": "0.1.0",
   "private": true,
-  "description": "FlowSync — real-time team collaboration platform (Next.js + Express + Socket.IO + MongoDB + Redis)",
+  "description": "FlowSync — real-time team collaboration platform (Next.js + Express + Socket.IO + PostgreSQL + Redis)",
   "scripts": {
     "postinstall": "prisma generate",
     "vercel-build": "prisma migrate deploy && next build",
