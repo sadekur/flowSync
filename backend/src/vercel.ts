@@ -10,8 +10,8 @@ import { createHttpServer } from "./httpServer";
 //
 // One instance serves many requests and sockets (Fluid Compute), so the
 // connections are opened once per instance, at module load. Requests that
-// arrive first don't fail: Mongoose buffers queries until it's connected, and
-// ioredis queues commands (adapter subscriptions included) the same way.
+// arrive first don't fail: Prisma's pool connects on demand, and ioredis
+// queues commands (adapter subscriptions included) until it's connected.
 //
 // Order matters: connect() must run before createHttpServer(). The Redis
 // adapter subscribes as soon as it's created, which makes a lazyConnect
