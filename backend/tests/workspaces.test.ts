@@ -25,7 +25,7 @@ describe("auth and CSRF guards", () => {
     const alice = await registerUser(server.url, "Alice");
     const res = await alice.client.post("/api/workspaces", { name: "No CSRF" }, { csrf: false });
     expect(res.status).toBe(403);
-    expect(await Workspace.countDocuments()).toBe(0);
+    expect(await prisma.workspace.count()).toBe(0);
   });
 });
 
