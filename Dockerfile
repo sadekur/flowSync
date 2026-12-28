@@ -19,6 +19,10 @@ RUN npm run build:frontend && npm run build:backend && npm prune --omit=dev
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+RUN apk add --no-cache openssl
+# For `prisma migrate deploy`, which the api service runs before starting.
+COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/prisma.config.ts ./
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
