@@ -101,7 +101,7 @@ export async function refresh(refreshToken: string): Promise<AuthResult> {
     throw new ApiError(401, "Invalid or expired refresh token");
   }
 
-  const user = await User.findById(payload.sub);
+  const user = await prisma.user.findUnique({ where: { id: payload.sub } });
   if (!user || user.tokenVersion !== (payload.tokenVersion ?? 0)) {
     throw new ApiError(401, "Invalid or expired refresh token");
   }
