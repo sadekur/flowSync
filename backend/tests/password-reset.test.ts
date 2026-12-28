@@ -51,7 +51,7 @@ describe("POST /api/auth/forgot-password", () => {
     expect(resets[0]?.html).toContain("/reset-password#token=");
 
     const token = tokenFromOutbox(alice.email);
-    const stored = await AuthToken.find({ purpose: "password_reset" }).lean();
+    const stored = await prisma.authToken.findMany({ where: { purpose: "password_reset" } });
     expect(stored).toHaveLength(1);
     expect(stored[0]?.tokenHash).not.toBe(token);
     expect(JSON.stringify(stored)).not.toContain(token);
