@@ -10,7 +10,7 @@ Message shape (identical in REST responses and the `message:new` socket event):
 ```ts
 {
   _id: string;
-  project: string;                               // project ObjectId
+  project: string;                               // project id (UUID)
   sender: { _id: string; name: string } | null;  // null only if the user no longer exists
   text: string;                                  // 1–2000 chars, trimmed; plain text, never HTML
   createdAt: string;                             // ISO date
