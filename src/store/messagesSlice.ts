@@ -8,7 +8,7 @@ import type { RootState } from "./index";
 // clear its input.
 export const sendMessage = createAction<{ projectId: string; text: string }>("messages/send");
 
-// ObjectIds are time-ordered hex strings of equal length, so a plain string
+// Ids are UUIDv7: time-ordered strings of equal length, so a plain string
 // compare sorts messages oldest-first — the same order the API pages by.
 const messagesAdapter = createEntityAdapter({
   selectId: (message: Message) => message._id,
