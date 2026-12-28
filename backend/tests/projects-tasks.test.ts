@@ -137,6 +137,6 @@ describe("tasks", () => {
     expect((await f.outsider.client.post(`${f.projectPath}/tasks`, { title: "x" })).status).toBe(403);
     const noCsrf = await f.member.client.post(`${f.projectPath}/tasks`, { title: "x" }, { csrf: false });
     expect(noCsrf.status).toBe(403);
-    expect(await Task.countDocuments()).toBe(0);
+    expect(await prisma.task.count()).toBe(0);
   });
 });
