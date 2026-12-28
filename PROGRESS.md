@@ -2,7 +2,7 @@
 
 ## Current State
 
-**Production runs on PostgreSQL + Prisma (Neon, Singapore) since 2026-12-28.** It started with an empty database. The paragraph below was written before that; where it mentions Atlas, read Neon.
+**Production runs on PostgreSQL + Prisma (Neon, Singapore) since 2026-12-28.** The Atlas data was imported the same day (6 users, 6 workspaces, 7 projects, 6 tasks, 2 messages). The paragraph below was written before that; where it mentions Atlas, read Neon.
 
 **All 13 steps are complete. FlowSync is live at https://flowsync-eight.vercel.app.** It runs as one Vercel project with two services in `bom1` (Mumbai), next to the Atlas M0 cluster (GCP Mumbai) and Upstash Redis (`bom1`). A live scripted run on production with two throwaway users passed 18/18, covering SSR through the service binding, same-origin WebSocket sockets, chat, typing, presence, task events, notifications, catch-up, and the CSRF / Origin / cookie checks. `npm test` passes 181/181. Post-MVP: the email system is built. Part 1 (password reset) is done and delivering in production through Brevo. Part 2 (email verification, a banner with resend) is done and shipped. Part 3 (workspace invites, with a new members page) is done and shipped. Docker Compose + Nginx files for self-hosting are written but not run (no Docker on this machine). Still pending for the user: a logged-in browser pass, locally and on production.
 
