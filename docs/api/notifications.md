@@ -20,7 +20,7 @@ Identical in `GET /api/notifications` and the `notification:new` socket event:
   type: "task_assigned" | "task_updated" | "message";
   read: boolean;
   actor: { _id: string; name: string } | null;   // null only if the user no longer exists
-  workspace: string;                             // workspace ObjectId
+  workspace: string;                             // workspace id
   project: string;                               // project ObjectId — the click target
   task?: string;                                 // task ObjectId (task_* types)
   message?: string;                              // message ObjectId (message type)
