@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import mongoose from "mongoose";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { registerUser, TestClient, type TestUser } from "./helpers/api";
 import { testOutbox } from "../src/utils/mailer";
