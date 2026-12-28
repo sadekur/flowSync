@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { MESSAGE_MAX_LENGTH } from "../models/Message";
+import { idSchema } from "../utils/ids";
 
-const objectIdSchema = z.string().trim().regex(/^[0-9a-fA-F]{24}$/, "must be a valid id");
+// Matches the column's length in prisma/schema.prisma.
+const MESSAGE_MAX_LENGTH = 2000;
 
-// Socket payload for `message:send`. projectId is the canonical ObjectId
-// (never a slug), same as project:join.
+// Socket payload for `message:send`. projectId is the id (never a slug), same
+// as project:join.
 export const sendMessageSchema = z.object({
-  projectId: objectIdSchema,
+  projectId: idSchema,
   text: z.string().trim().min(1, "text is required").max(MESSAGE_MAX_LENGTH, "text is too long"),
 });
 
