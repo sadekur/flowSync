@@ -33,7 +33,7 @@ Body: `{ "email": string, "password": string }`
 
 Body: `{ "email": string }`. No auth, no CSRF (no session is involved).
 
-If an account has that email, emails it a single-use reset link: `{APP_URL}/reset-password#token=<token>`. The link is valid for 30 minutes, and requesting a new one retires the previous one. The token sits in the URL **fragment**, which browsers never send to a server, so it stays out of request logs and `Referer` headers. Only its sha256 is stored (`AuthToken`, deleted by a TTL index after it expires).
+If an account has that email, emails it a single-use reset link: `{APP_URL}/reset-password#token=<token>`. The link is valid for 30 minutes, and requesting a new one retires the previous one. The token sits in the URL **fragment**, which browsers never send to a server, so it stays out of request logs and `Referer` headers. Only its sha256 is stored (`AuthToken`, deleted when the next token is issued after it expires).
 
 - **200** — `{ "message": "If an account exists for that email, a reset link is on its way." }`, whether or not the account exists. A failed send is logged, not reported.
 - **429** — more than 3 requests for the same email in an hour. Counted before the account lookup, so unknown emails are limited the same way.
