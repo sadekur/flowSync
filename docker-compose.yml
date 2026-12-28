@@ -37,7 +37,7 @@ services:
   api:
     build: .
     restart: unless-stopped
-    command: ["node", "backend/dist/server.js"]
+    command: ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node backend/dist/server.js"]
     environment:
       NODE_ENV: production
       PORT: "4000"
