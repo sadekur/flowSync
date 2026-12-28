@@ -22,11 +22,7 @@ export interface TestServer {
 export async function startTestServer(): Promise<TestServer> {
   await connectRedis();
   await connectDB();
-  // A fresh database per file. Indexes are rebuilt straight away because the
-  // unique ones (user email, slugs) are part of what's under test.
-  await mongoose.connection.dropDatabase();
-  await mongoose.connection.syncIndexes();
-  await redis.flushdb();
+  await resetData();
 
   const { httpServer, io } = createHttpServer();
   await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
