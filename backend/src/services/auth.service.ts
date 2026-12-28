@@ -195,9 +195,9 @@ const VERIFY_RESEND_LIMIT = 3;
 const VERIFY_RESEND_WINDOW_SECONDS = 60 * 60;
 
 /** Emails a fresh verification link, retiring any earlier one. Throws if it can't be sent. */
-async function sendVerificationEmail(user: UserDocument): Promise<void> {
+async function sendVerificationEmail(user: SafeUser): Promise<void> {
   if (!appUrl) throw new Error("No APP_URL is configured, so no verification link can be built");
-  const token = await issueEmailedToken(user._id, "email_verification", VERIFY_TOKEN_TTL_HOURS * 3_600_000);
+  const token = await issueEmailedToken(user.id, "email_verification", VERIFY_TOKEN_TTL_HOURS * 3_600_000);
   // In the fragment, as with reset links. The page also waits for a click
   // before redeeming it, so a mail scanner that opens (and even runs) the
   // link can't verify an address on its owner's behalf.
