@@ -16,7 +16,7 @@ beforeEach(resetData);
 /** Seeds `count` messages straight through the service (sending over the
  *  socket would hit the 20-per-10s rate limit) and returns their ids, oldest first. */
 async function seedMessages(f: Fixture, count: number): Promise<string[]> {
-  const ref = { _id: f.project._id, workspace: f.workspace._id };
+  const ref = { id: f.project._id, workspaceId: f.workspace._id };
   const ids: string[] = [];
   for (let i = 0; i < count; i++) ids.push((await createMessage(ref, f.owner.id, `message ${i}`))._id);
   return ids;
