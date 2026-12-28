@@ -134,7 +134,7 @@ describe("message:send", () => {
     expect(await memberGets).toEqual(ack.message);
     await settle();
     expect(outsiderSaw).toEqual([]);
-    expect(await Message.countDocuments({ project: f.project._id })).toBe(1);
+    expect(await prisma.message.count({ where: { projectId: f.project._id } })).toBe(1);
   });
 
   it("validates the text and the project id", async () => {
