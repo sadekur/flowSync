@@ -25,8 +25,8 @@ export interface ServerToClientEvents {
   // Emitted by the REST task layer (via sockets/emitter.ts), not by a handler:
   // task writes stay REST (membership + CSRF already enforced), only the
   // delivery is real-time.
-  "task:created": (task: TaskDocument) => void;
-  "task:updated": (task: TaskDocument) => void;
+  "task:created": (task: TaskDto) => void;
+  "task:updated": (task: TaskDto) => void;
   "task:deleted": (payload: { projectId: string; taskId: string }) => void;
   // Delivered to the recipient's own `user:{id}` room, so it reaches them even
   // when they aren't viewing the project (see sockets/index.ts).
