@@ -146,9 +146,9 @@ describe("DELETE /api/workspaces/:id", () => {
     // A task assigned to the member creates a notification as well.
     const task = await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Ship it", assignee: f.member.id });
     expect(task.status).toBe(201);
-    await createMessage({ _id: f.project._id, workspace: f.workspace._id }, f.owner.id, "hello");
+    await createMessage({ id: f.project._id, workspaceId: f.workspace._id }, f.owner.id, "hello");
 
-    expect(await Notification.countDocuments()).toBe(1);
+    expect(await prisma.notification.count()).toBe(1);
     const invite = await f.owner.client.post(`/api/workspaces/${f.workspace._id}/members`, { email: "new@example.com" });
     expect(invite.status).toBe(201);
 
