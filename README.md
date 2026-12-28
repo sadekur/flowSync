@@ -38,7 +38,7 @@ flowSync/
 - Redis on `localhost:6379`:
   - **Linux:** `sudo apt install redis-server` (runs as the `redis-server` systemd service; check with `systemctl is-active redis-server`)
   - **Windows:** [Memurai](https://www.memurai.com/), a Redis-compatible service (`winget install Memurai.MemuraiDeveloper`, from an elevated shell)
-- For `npm test` only: a **local** MongoDB on `127.0.0.1:27017` as well. The backend tests refuse to run against anything but a local `*_test` database, so they never touch `MONGO_URI`
+- `npm test` uses `flowsync_test` (override with `TEST_DATABASE_URL`). The backend tests refuse to run against anything but a local `*_test` database, so they never touch `DATABASE_URL`
 
 ## Setup
 
