@@ -17,16 +17,15 @@ export function setIo(server: IoServer | null): void {
   io = server;
 }
 
-// `task:*` payloads are the same JSON a REST response returns (Mongoose's
-// toJSON strips `__v` and stringifies ids/dates), so clients parse one shape
-// whether a task arrives over HTTP or the socket.
+// `task:*` payloads are the same TaskDto a REST response returns, so clients
+// parse one shape whether a task arrives over HTTP or the socket.
 
-export function emitTaskCreated(projectId: string, task: TaskDocument): void {
-  io?.to(projectRoom(projectId)).emit("task:created", task);
+export function emitTaskCreated(task: TaskDto): void {
+  io?.to(projectRoom(task.project)).emit("task:created", task);
 }
 
-export function emitTaskUpdated(projectId: string, task: TaskDocument): void {
-  io?.to(projectRoom(projectId)).emit("task:updated", task);
+export function emitTaskUpdated(task: TaskDto): void {
+  io?.to(projectRoom(task.project)).emit("task:updated", task);
 }
 
 export function emitTaskDeleted(projectId: string, taskId: string): void {
