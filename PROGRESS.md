@@ -350,6 +350,8 @@
   - Schema, first migration, all services, controllers, middleware and socket handlers on Prisma; Mongoose and the 8 models removed
   - `npm test` passes 186/186 on PostgreSQL 16. New tests: old ObjectId cookies get 401, racing redeems of a reset link or invite (one winner), expired tokens and invites are cleaned up, `/api/health`
   - Both production builds pass, and the compiled server started and reported `postgres` and `redis` connected
+  - `vercel build` passes locally, including `prisma migrate deploy`, and the API bundle contains Prisma's query compiler
+  - Browser check (logged out): `/login` loads, and `/invite` with a made-up token shows "invalid or has expired" from the API; no app console errors, only a browser extension's hydration warning on `<body>`
   - Dockerfile and docker-compose moved to Postgres, but **not run** (no Docker on this machine)
   - Still to do: a permanent local database and `DATABASE_URL` in `.env`, a hosted database connected in Vercel, then ship to `release`
 - [ ] Pending for the user:
