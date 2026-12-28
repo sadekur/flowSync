@@ -69,7 +69,7 @@ describe("POST /api/workspaces/:id/members", () => {
     expect(added).toHaveLength(1);
     expect(added[0]?.text).toContain('"Design Team"');
     expect(added[0]?.text).toContain("http://localhost:3000/dashboard");
-    expect(await WorkspaceInvite.countDocuments()).toBe(0);
+    expect(await prisma.workspaceInvite.count()).toBe(0);
   });
 
   it("emails an invite link to an address with no account, storing only the token's hash", async () => {
@@ -111,7 +111,7 @@ describe("POST /api/workspaces/:id/members", () => {
     const second = inviteToken(email);
 
     expect(second).not.toBe(first);
-    expect(await WorkspaceInvite.countDocuments()).toBe(1);
+    expect(await prisma.workspaceInvite.count()).toBe(1);
     expect((await anonymous().post("/api/invites/lookup", { token: first })).status).toBe(400);
     expect((await anonymous().post("/api/invites/lookup", { token: second })).status).toBe(200);
   });
@@ -142,7 +142,7 @@ describe("POST /api/invites/lookup", () => {
     const res = await anonymous().post("/api/invites/lookup", { token: inviteToken(email) });
     expect(res.status).toBe(200);
     expect(res.body.invite).toMatchObject({ email, workspaceName: "Design Team", invitedByName: "Owner" });
-    expect(await WorkspaceInvite.countDocuments()).toBe(1);
+    expect(await prisma.workspaceInvite.count()).toBe(1);
   });
 
   it("rejects a made-up, missing or expired token (400)", async () => {
@@ -174,7 +174,7 @@ describe("registering through an invite", () => {
 
     expect((await client.get("/api/workspaces")).body.workspaces.map((w: { _id: string }) => w._id)).toEqual([ws._id]);
     expect((await owner.client.get("/api/workspaces")).body.workspaces[0].members).toHaveLength(2);
-    expect(await WorkspaceInvite.countDocuments()).toBe(0);
+    expect(await prisma.workspaceInvite.count()).toBe(0);
   });
 
   it("still creates the account when the invite doesn't work, and says why", async () => {
@@ -192,7 +192,7 @@ describe("registering through an invite", () => {
     expect(res.body.user.emailVerifiedAt).toBeNull();
     expect(testOutbox.filter((m) => m.to === other && m.subject.startsWith("Confirm"))).toHaveLength(1);
     expect((await client.get("/api/workspaces")).body.workspaces).toEqual([]);
-    expect(await WorkspaceInvite.countDocuments()).toBe(1);
+    expect(await prisma.workspaceInvite.count()).toBe(1);
   });
 });
 
@@ -264,6 +264,6 @@ describe("pending invites (owner only)", () => {
     // invite isn't in it.
     const bobs = (await bob.client.post("/api/workspaces", { name: "Bob's" })).body.workspace;
     expect((await bob.client.delete(`/api/workspaces/${bobs._id}/invites/${inviteId}`)).status).toBe(404);
-    expect(await WorkspaceInvite.countDocuments()).toBe(1);
+    expect(await prisma.workspaceInvite.count()).toBe(1);
   });
 });
