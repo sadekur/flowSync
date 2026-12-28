@@ -14,12 +14,12 @@ export const cacheKeys = {
 };
 
 /**
- * Cache-aside read: Redis first, else `load()` from Mongo and store the
+ * Cache-aside read: Redis first, else `load()` from Postgres and store the
  * result for `ttlSeconds`. Values go through JSON, so `load` must return
- * plain data (ids/dates as strings), never a Mongoose document.
+ * plain data (dates as strings), never a database row.
  *
- * Mongo stays the source of truth: a Redis failure is logged and falls
- * through to `load`, and `null` (not found) is never cached, so a document
+ * Postgres stays the source of truth: a Redis failure is logged and falls
+ * through to `load`, and `null` (not found) is never cached, so a row
  * created a moment later isn't hidden behind a cached miss.
  */
 export async function cacheAside<T>(key: string, ttlSeconds: number, load: () => Promise<T | null>): Promise<T | null> {
