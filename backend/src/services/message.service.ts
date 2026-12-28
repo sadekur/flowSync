@@ -1,6 +1,5 @@
-import type { Types } from "mongoose";
-import { Message } from "../models/Message";
-import type { ProjectDocument } from "../models/Project";
+import { prisma } from "../config/db";
+import type { Message } from "../generated/prisma/client";
 import type { ProjectRef } from "./project.service";
 import type { ListMessagesQuery } from "../validators/message.validators";
 
@@ -15,36 +14,23 @@ export interface MessageDto {
   createdAt: string;
 }
 
-interface PopulatedMessage {
-  _id: Types.ObjectId;
-  project: Types.ObjectId;
-  sender: { _id: Types.ObjectId; name: string } | null;
-  text: string;
-  createdAt: Date;
-}
+const withSender = { sender: { select: { id: true, name: true } } } as const;
 
-function toDto(m: PopulatedMessage): MessageDto {
+function toDto(m: Message & { sender: { id: string; name: string } }): MessageDto {
   return {
-    _id: m._id.toString(),
-    project: m.project.toString(),
-    sender: m.sender ? { _id: m.sender._id.toString(), name: m.sender.name } : null,
+    _id: m.id,
+    project: m.projectId,
+    sender: { _id: m.sender.id, name: m.sender.name },
     text: m.text,
     createdAt: m.createdAt.toISOString(),
   };
 }
 
 export async function createMessage(project: ProjectRef, senderId: string, text: string): Promise<MessageDto> {
-  const created = await Message.create({
-    project: project._id,
-    workspace: project.workspace,
-    sender: senderId,
-    text,
+  const message = await prisma.message.create({
+    data: { projectId: project.id, workspaceId: project.workspaceId, senderId, text },
+    include: withSender,
   });
-
-  const message = await Message.findById(created._id)
-    .populate<{ sender: PopulatedMessage["sender"] }>("sender", "name")
-    .lean<PopulatedMessage>()
-    .orFail();
   return toDto(message);
 }
 
@@ -55,20 +41,19 @@ export async function createMessage(project: ProjectRef, senderId: string, text:
  * `hasMore` says whether another page exists in the direction being read.
  */
 export async function listMessages(
-  project: ProjectDocument,
+  projectId: string,
   query: ListMessagesQuery,
 ): Promise<{ messages: MessageDto[]; hasMore: boolean }> {
   const { before, after, limit } = query;
-  const filter: Record<string, unknown> = { project: project._id };
-  if (before) filter._id = { $lt: before };
-  if (after) filter._id = { $gt: after };
 
-  // Fetch one extra row to learn whether there's another page.
-  const rows = await Message.find(filter)
-    .sort({ _id: after ? 1 : -1 })
-    .limit(limit + 1)
-    .populate<{ sender: PopulatedMessage["sender"] }>("sender", "name")
-    .lean<PopulatedMessage[]>();
+  // Ids are time-ordered, so they double as the paging cursor. Fetch one
+  // extra row to learn whether there's another page.
+  const rows = await prisma.message.findMany({
+    where: { projectId, id: { lt: before, gt: after } },
+    orderBy: { id: after ? "asc" : "desc" },
+    take: limit + 1,
+    include: withSender,
+  });
 
   const hasMore = rows.length > limit;
   const page = rows.slice(0, limit);
