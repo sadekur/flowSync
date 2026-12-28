@@ -4,7 +4,7 @@
 # routed to the backend, everything else to the frontend.
 #
 #   ./deploy/make-dev-cert.sh            # self-signed cert for https://localhost
-#   JWT_ACCESS_SECRET=… JWT_REFRESH_SECRET=… docker compose up --build
+#   POSTGRES_PASSWORD=… JWT_ACCESS_SECRET=… JWT_REFRESH_SECRET=… docker compose up --build
 #   open https://localhost
 #
 # Secrets come from the shell (or a .env next to this file, which Compose
