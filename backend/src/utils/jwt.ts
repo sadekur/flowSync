@@ -22,10 +22,18 @@ export function signRefreshToken(payload: RefreshTokenPayload): string {
   } as SignOptions);
 }
 
+// A correctly signed token can still name an id Postgres can't look up: cookies
+// issued before the move from MongoDB carry ObjectIds. Treat those as invalid,
+// so their holders are asked to log in instead of getting a server error.
+function withValidSubject<T extends { sub: string }>(payload: T): T {
+  if (!isId(payload.sub)) throw new Error("Token subject is not a valid id");
+  return payload;
+}
+
 export function verifyAccessToken(token: string): AccessTokenPayload {
-  return jwt.verify(token, env.JWT_ACCESS_SECRET) as AccessTokenPayload;
+  return withValidSubject(jwt.verify(token, env.JWT_ACCESS_SECRET) as AccessTokenPayload);
 }
 
 export function verifyRefreshToken(token: string): RefreshTokenPayload {
-  return jwt.verify(token, env.JWT_REFRESH_SECRET) as RefreshTokenPayload;
+  return withValidSubject(jwt.verify(token, env.JWT_REFRESH_SECRET) as RefreshTokenPayload);
 }
