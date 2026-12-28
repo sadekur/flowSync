@@ -354,7 +354,9 @@
   - Browser check (logged out): `/login` loads, and `/invite` with a made-up token shows "invalid or has expired" from the API; no app console errors, only a browser extension's hydration warning on `<body>`
   - Dockerfile and docker-compose moved to Postgres, but **not run** (no Docker on this machine)
   - Neon Postgres `flowsync-postgres` (free plan, Singapore) created and connected to production and preview. A preview deploy applied the migration there; health reported both stores connected, and `invites/lookup` gave 400 for a made-up token
-  - Still to do (user): create the local role and databases (`README.md`), a logged-in pass, then ship to `release`. Production will start with an empty database, so everyone registers again
+  - Local role and databases created; migration applied and 186/186 tests pass on them
+  - **Shipped** by the user (`release` at `7ec543c`); live health reports `postgres` and `redis` connected
+  - Still to do (user): a logged-in pass, locally and on production
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
