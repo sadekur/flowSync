@@ -1,5 +1,6 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { env } from "../config/env";
+import { isId } from "./ids";
 
 export interface AccessTokenPayload {
   sub: string;
