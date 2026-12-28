@@ -158,13 +158,15 @@ describe("DELETE /api/workspaces/:id", () => {
 
     expect((await f.owner.client.delete(`/api/workspaces/${f.workspace._id}`)).status).toBe(204);
 
-    expect(await Workspace.exists({ _id: f.workspace._id })).toBeNull();
-    expect(await Project.countDocuments({ workspace: f.workspace._id })).toBe(0);
-    expect(await Task.countDocuments({ project: f.project._id })).toBe(0);
-    expect(await Message.countDocuments({ project: f.project._id })).toBe(0);
-    expect(await Notification.countDocuments({ workspace: f.workspace._id })).toBe(0);
-    expect(await WorkspaceInvite.countDocuments({ workspace: f.workspace._id })).toBe(0);
-    expect(await Project.countDocuments({ workspace: other._id })).toBe(1);
+    const gone = { where: { workspaceId: f.workspace._id } };
+    expect(await prisma.workspace.count({ where: { id: f.workspace._id } })).toBe(0);
+    expect(await prisma.workspaceMember.count(gone)).toBe(0);
+    expect(await prisma.project.count(gone)).toBe(0);
+    expect(await prisma.task.count(gone)).toBe(0);
+    expect(await prisma.message.count(gone)).toBe(0);
+    expect(await prisma.notification.count(gone)).toBe(0);
+    expect(await prisma.workspaceInvite.count(gone)).toBe(0);
+    expect(await prisma.project.count({ where: { workspaceId: other._id } })).toBe(1);
 
     // And it's gone from both members' lists.
     expect((await f.owner.client.get("/api/workspaces")).body.workspaces).toEqual([]);
