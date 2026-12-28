@@ -152,7 +152,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
     throw new ApiError(429, "Too many reset requests for this email. Try again in an hour.");
   }
 
-  const user = await User.findOne({ email });
+  const user = await prisma.user.findUnique({ where: { email } });
   if (!user) return;
   if (!appUrl) {
     logger.error("Password reset requested but no APP_URL is configured, so no link can be built");
