@@ -182,13 +182,10 @@ export async function resetPassword(input: ResetPasswordInput): Promise<string> 
   const passwordHash = await bcrypt.hash(input.password, PASSWORD_SALT_ROUNDS);
   // Bumping tokenVersion signs out every other session: their refresh tokens
   // stop working (access tokens still live out their ~15 min).
-  const user = await User.findByIdAndUpdate(userId, { $set: { passwordHash }, $inc: { tokenVersion: 1 } });
-  if (!user) {
-    throw new ApiError(400, "This reset link is invalid or has expired. Request a new one.");
-  }
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash, tokenVersion: { increment: 1 } } });
   // The link reached the inbox, which is all verification proves.
-  await markEmailVerified(user._id);
-  return user.id;
+  await markEmailVerified(userId);
+  return userId;
 }
 
 const VERIFY_TOKEN_TTL_HOURS = 24;
