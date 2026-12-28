@@ -159,7 +159,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
     return;
   }
 
-  const token = await issueEmailedToken(user._id, "password_reset", RESET_TOKEN_TTL_MINUTES * 60_000);
+  const token = await issueEmailedToken(user.id, "password_reset", RESET_TOKEN_TTL_MINUTES * 60_000);
 
   // In the URL fragment, not the query: browsers never send a fragment to any
   // server, so the token stays out of request logs and Referer headers.
