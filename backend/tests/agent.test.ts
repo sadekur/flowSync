@@ -4,12 +4,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { createFixture, type Fixture } from "./helpers/api";
 import { env } from "../src/config/env";
+import { runAgent } from "../src/agent/loop";
 
 // The real SDK talks to this local stand-in for the Gemini API, which plays
 // back scripted replies and records what it was sent.
 let server: TestServer;
 let gemini: Server;
-let replies: { status?: number; body: unknown }[] = [];
+let replies: { status?: number; body: unknown; delayMs?: number }[] = [];
 let requests: any[] = [];
 
 const reply = (status: string, steps: unknown[]) => ({ body: { id: "int_test", status, steps } });
@@ -31,7 +32,9 @@ beforeAll(async () => {
     req.on("end", () => {
       requests.push(JSON.parse(body));
       const reply = replies.shift() ?? { status: 400, body: { error: { message: "no scripted reply" } } };
-      res.writeHead(reply.status ?? 200, { "content-type": "application/json" }).end(JSON.stringify(reply.body));
+      setTimeout(() => {
+        res.writeHead(reply.status ?? 200, { "content-type": "application/json" }).end(JSON.stringify(reply.body));
+      }, reply.delayMs ?? 0);
     });
   });
   await new Promise<void>((resolve) => gemini.listen(0, "127.0.0.1", resolve));
@@ -128,6 +131,14 @@ describe("POST …/ask", () => {
     replies = Array.from({ length: 10 }, () => calls({}));
     expect((await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" })).status).toBe(503);
     expect(requests).toHaveLength(5);
+  });
+
+  it("gives up when Gemini is too slow, retry included", async () => {
+    const slow = { ...says("too late"), delayMs: 2_000 };
+    replies = [slow, slow];
+    const started = Date.now();
+    await expect(runAgent("?", { projectId: "p", userId: "u", today: day(0) }, 300)).rejects.toThrow(/too long/);
+    expect(Date.now() - started).toBeLessThan(1_000);
   });
 
   it("handles an empty reply, a cut-off reply, a used-up quota and an API error", async () => {

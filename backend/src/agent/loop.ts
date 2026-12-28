@@ -13,7 +13,7 @@ const MODEL = "gemini-3.5-flash-lite";
 /** Requests to Gemini per question, so a confused run can't go on (and use up the free quota) forever. */
 const MAX_TURNS = 5;
 /** For the whole run, all turns included: someone is watching "Thinking…". */
-export const RUN_TIMEOUT_MS = 30_000;
+const RUN_TIMEOUT_MS = 30_000;
 
 const SYSTEM_PROMPT = `You are the assistant inside FlowSync, a team task app. You answer questions about the project the user has open.
 
@@ -34,11 +34,15 @@ export interface AgentAnswer {
  *   2. if it asks for tools, run them, add the results, and go back to 1
  *   3. otherwise its text is the answer
  */
-export async function runAgent(question: string, context: AgentContext): Promise<AgentAnswer> {
+export async function runAgent(
+  question: string,
+  context: AgentContext,
+  timeoutMs = RUN_TIMEOUT_MS,
+): Promise<AgentAnswer> {
   if (!env.GEMINI_API_KEY) throw new ApiError(503, "The AI assistant isn't set up: GEMINI_API_KEY is missing");
 
   const client = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  const signal = AbortSignal.timeout(RUN_TIMEOUT_MS);
+  const deadline = Date.now() + timeoutMs;
   const toolsUsed: AgentAnswer["steps"] = [];
   // Gemini remembers nothing between requests: this whole list goes every time.
   const history: Interactions.Step[] = [
@@ -46,7 +50,7 @@ export async function runAgent(question: string, context: AgentContext): Promise
   ];
 
   for (let turn = 1; turn <= MAX_TURNS; turn++) {
-    const reply = await askGemini(client, history, signal);
+    const reply = await askGemini(client, history, deadline);
     const steps = reply.steps ?? [];
     const calls = steps.filter((step) => step.type === "function_call");
     logger.info(`agent turn ${turn}: ${reply.status}, ${calls.length} tool calls`);
@@ -98,8 +102,10 @@ async function toolResult(
 async function askGemini(
   client: GoogleGenAI,
   history: Interactions.Step[],
-  signal: AbortSignal,
+  deadline: number,
 ): Promise<Interactions.Interaction> {
+  const timeLeft = Math.max(deadline - Date.now(), 1);
+  let timer: NodeJS.Timeout | undefined;
   try {
     const request = client.interactions.create(
       {
@@ -111,13 +117,13 @@ async function askGemini(
         // Don't keep the conversation on Google's side; we send all of it each time.
         store: false,
       },
-      { signal, maxRetries: 1 },
+      // Not `signal`: the SDK can lose track of one when Node frees memory, and
+      // the request then never stops.
+      { timeout: timeLeft, maxRetries: 1 },
     );
-    // The SDK only applies the signal until the reply starts, not while its body
-    // is still arriving, so stop waiting ourselves as well.
+    // `timeout` is per try, so a retry could double it. This caps them together.
     const timedOut = new Promise<never>((_, reject) => {
-      if (signal.aborted) reject(signal.reason);
-      else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      timer = setTimeout(() => reject(new Error("Agent run timed out")), timeLeft);
     });
     return await Promise.race([request, timedOut]);
   } catch (err) {
@@ -127,7 +133,9 @@ async function askGemini(
     if ((err as { status?: number }).status === 429) {
       throw new ApiError(429, "The free AI limit is used up for now. Wait a minute, or try again tomorrow.");
     }
-    if (signal.aborted) throw new ApiError(503, "The AI assistant took too long. Try again.");
+    if (Date.now() >= deadline) throw new ApiError(503, "The AI assistant took too long. Try again.");
     throw new ApiError(503, "The AI assistant isn't available right now.");
+  } finally {
+    clearTimeout(timer);
   }
 }
