@@ -23,7 +23,7 @@ Identical in `GET /api/notifications` and the `notification:new` socket event:
   workspace: string;                             // workspace id
   project: string;                               // project id — the click target
   task?: string;                                 // task id (task_* types)
-  message?: string;                              // message ObjectId (message type)
+  message?: string;                              // message id (message type)
   preview: string;                               // task title / message snippet, snapshotted at creation
   createdAt: string;                             // ISO date
 }
