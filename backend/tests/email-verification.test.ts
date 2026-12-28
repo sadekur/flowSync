@@ -153,7 +153,7 @@ describe("password reset", () => {
     const token = resetMail?.text.match(/#token=([A-Za-z0-9_-]+)/)?.[1] ?? "";
 
     expect((await anonymous().post("/api/auth/reset-password", { token, password: "brand-new-pass" })).status).toBe(200);
-    const user = await User.findById(alice.id).lean();
+    const user = await prisma.user.findUnique({ where: { id: alice.id } });
     expect(user?.emailVerifiedAt).toBeInstanceOf(Date);
   });
 });
