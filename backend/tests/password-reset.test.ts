@@ -135,7 +135,7 @@ describe("POST /api/auth/reset-password", () => {
     const alice = await registerUser(server.url, "Alice");
     await requestReset(alice.email);
     const token = tokenFromOutbox(alice.email);
-    await AuthToken.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    await prisma.authToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
 
     const res = await anonymous().post("/api/auth/reset-password", { token, password: "brand-new-pass" });
     expect(res.status).toBe(400);
