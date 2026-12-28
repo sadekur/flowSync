@@ -15,5 +15,5 @@ export async function findProjectForMember(projectId: string, userId: string): P
   if (!workspaceId) return null;
 
   const members = await getWorkspaceMemberIds(workspaceId);
-  return members?.includes(userId) ? { _id: projectId, workspace: workspaceId } : null;
+  return members?.includes(userId) ? { id: projectId, workspaceId } : null;
 }
