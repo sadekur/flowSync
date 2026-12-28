@@ -346,6 +346,12 @@
     - in the browser, `/invite#token=made-up` showed the "invalid or has expired" message through the production API, with no console errors
     - No throwaway invite was sent there: it would email a dead address through Brevo and hurt the sender's reputation.
   - **The user confirmed the members page works logged in (2026-11-24).** Still untried: **Join** as an existing account.
+- [ ] **MongoDB → PostgreSQL + Prisma 7** (branch `update`, 2026-12-28)
+  - Schema, first migration, all services, controllers, middleware and socket handlers on Prisma; Mongoose and the 8 models removed
+  - `npm test` passes 186/186 on PostgreSQL 16. New tests: old ObjectId cookies get 401, racing redeems of a reset link or invite (one winner), expired tokens and invites are cleaned up, `/api/health`
+  - Both production builds pass, and the compiled server started and reported `postgres` and `redis` connected
+  - Dockerfile and docker-compose moved to Postgres, but **not run** (no Docker on this machine)
+  - Still to do: a permanent local database and `DATABASE_URL` in `.env`, a hosted database connected in Vercel, then ship to `release`
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
