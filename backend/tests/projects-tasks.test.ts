@@ -1,10 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { createFixture } from "./helpers/api";
-import { Task } from "../src/models/Task";
-import { Message } from "../src/models/Message";
+import { prisma } from "../src/config/db";
 import { createMessage } from "../src/services/message.service";
-import { Notification } from "../src/models/Notification";
 
 let server: TestServer;
 
