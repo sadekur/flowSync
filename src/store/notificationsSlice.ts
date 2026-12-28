@@ -4,7 +4,7 @@ import { socketDisconnect } from "./socketSlice";
 import type { RootState } from "./index";
 
 // Newest first, matching GET /api/notifications (sort by descending _id —
-// ObjectIds are time-ordered, so no date parsing).
+// ids are UUIDv7, which is time-ordered, so no date parsing).
 const notificationsAdapter = createEntityAdapter({
   selectId: (notification: Notification) => notification._id,
   sortComparer: (a, b) => (a._id < b._id ? 1 : a._id > b._id ? -1 : 0),
