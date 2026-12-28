@@ -105,7 +105,11 @@ Browser automation must not register or log in accounts, so check the pages that
 Browser → Next.js (Server + Client Components) → Express API + Socket.IO → Redis (presence/cache/pub-sub) → PostgreSQL (persistent data)
 ```
 
-- **MongoDB** — permanent data (users, workspaces, projects, tasks, messages, notifications) via Mongoose.
+- **PostgreSQL** — permanent data via Prisma 7 (`prisma/schema.prisma`, client in `config/db.ts`). Import types and enums from `backend/src/generated/prisma/client`.
+  - Ids are lowercase UUIDv7: time-ordered, which message paging and the Redux sort order rely on. Check `isId()` / `idSchema` (`utils/ids.ts`) before querying with a client-supplied id, because Postgres errors on a malformed uuid.
+  - Rows never go to a client directly. `utils/dto.ts` maps them to the wire format, which keeps `_id`, `project`, `assignee`, ….
+  - `passwordHash` is omitted from every query by default; only `login` opts in.
+  - Schema change: edit `schema.prisma`, run `npm run db:migrate -- --name <what>`, commit the SQL. Never edit an applied migration.
 - **Redis** (`ioredis`, `lazyConnect: true`): presence, rate limiting, cache-aside, and the Socket.IO Redis adapter, which runs on its own `pubClient`/`subClient` in `config/redis.ts`. Presence lives *only* in Redis, never Mongo. All shared state is in Redis, never process memory, so any number of backend instances can run side by side (`PORT=4001 npx tsx backend/src/server.ts` starts a second one locally).
 - **Caching** uses `cacheAside` / `invalidateCache` / `cacheKeys` from `backend/src/utils/cache.ts`. Cached values are plain JSON DTOs, never Mongoose docs. The service that does a Mongo write deletes every key it made stale, right after the write. If you add a write that changes workspace membership, a workspace list, or a project's existence, invalidate the matching keys. The socket membership check (`sockets/membership.ts`) reads from this cache, so a missed invalidation is a security bug, not just stale UI. REST loaders (`loadWorkspace` etc.) deliberately stay uncached.
 - **Socket.IO** — real-time layer for chat, task updates, typing, presence, notifications; authenticated off the same httpOnly session cookie as the REST API. Server: `backend/src/sockets/` (`index.ts` wiring + exact-Origin check, `auth.ts` handshake auth, `handlers/*` per feature, `types.ts` event types, hand-mirrored in `src/types/socket.ts`). Client: `src/store/socketMiddleware.ts`. Event contract: `docs/api/sockets.md`. Rooms are keyed by ObjectId (`project:{_id}`), never slug.
