@@ -16,7 +16,7 @@ export function TaskList({
   initialTasks,
 }: {
   workspaceId: string;
-  // Canonical ObjectId — must match `task.project` on incoming events.
+  // The project's id, not its slug — must match `task.project` on incoming events.
   projectId: string;
   initialTasks: Task[];
 }) {
