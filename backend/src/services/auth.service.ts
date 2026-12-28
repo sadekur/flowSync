@@ -37,7 +37,7 @@ export interface RegisterResult extends AuthResult {
   inviteError: string | null;
 }
 
-function issueTokens(user: UserDocument): AuthTokens {
+function issueTokens(user: SafeUser): AuthTokens {
   return {
     accessToken: signAccessToken({ sub: user.id }),
     refreshToken: signRefreshToken({ sub: user.id, tokenVersion: user.tokenVersion }),
