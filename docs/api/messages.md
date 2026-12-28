@@ -21,7 +21,7 @@ Messages are deleted with their project, and with their workspace (cascade, same
 
 ## `GET /api/workspaces/:workspaceId/projects/:projectId/messages`
 
-Requires auth + workspace membership. `:workspaceId` / `:projectId` accept an ObjectId or a slug.
+Requires auth + workspace membership. `:workspaceId` / `:projectId` accept an id or a slug.
 
 Query (all optional; `before` and `after` can't be combined):
 
