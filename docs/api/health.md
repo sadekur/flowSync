@@ -4,7 +4,7 @@
 
 ## `GET /api/health`
 
-No auth required. Checks live connectivity to MongoDB and Redis.
+No auth required. Checks live connectivity to PostgreSQL and Redis.
 
 **200** (both connected):
 ```json
