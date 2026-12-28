@@ -29,7 +29,12 @@ flowSync/
 ## Prerequisites
 
 - Node.js 24 (pinned in `package.json` `engines`, the same version Vercel and the Dockerfile run), npm ≥ 10
-- A MongoDB database for `MONGO_URI`. Dev uses a MongoDB Atlas cluster; a local `mongod` (`mongodb://127.0.0.1:27017/flowsync`) works too
+- PostgreSQL 16+ on `127.0.0.1:5432`, with a `flowsync` role owning a `flowsync` database and a `flowsync_test` one. In `psql` as the `postgres` superuser:
+  ```sql
+  CREATE ROLE flowsync LOGIN CREATEDB PASSWORD 'flowsync';  -- CREATEDB: `npm run db:migrate` uses a temporary database
+  CREATE DATABASE flowsync OWNER flowsync;
+  CREATE DATABASE flowsync_test OWNER flowsync;
+  ```
 - Redis on `localhost:6379`:
   - **Linux:** `sudo apt install redis-server` (runs as the `redis-server` systemd service; check with `systemctl is-active redis-server`)
   - **Windows:** [Memurai](https://www.memurai.com/), a Redis-compatible service (`winget install Memurai.MemuraiDeveloper`, from an elevated shell)
