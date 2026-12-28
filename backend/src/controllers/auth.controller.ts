@@ -8,6 +8,7 @@ import {
   verifyEmailSchema,
 } from "../validators/auth.validators";
 import { ACCESS_COOKIE, clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from "../utils/cookies";
+import { toUserDto } from "../utils/dto";
 import { verifyAccessToken, verifyRefreshToken } from "../utils/jwt";
 import { ApiError } from "../middleware/errorHandler";
 
