@@ -206,8 +206,8 @@ async function sendVerificationEmail(user: SafeUser): Promise<void> {
 }
 
 /** Sets emailVerifiedAt, keeping the first time if it's already set. */
-async function markEmailVerified(userId: UserDocument["_id"]): Promise<void> {
-  await User.updateOne({ _id: userId, emailVerifiedAt: null }, { $set: { emailVerifiedAt: new Date() } });
+export async function markEmailVerified(userId: string): Promise<void> {
+  await prisma.user.updateMany({ where: { id: userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
 }
 
 export async function resendVerificationEmail(userId: string): Promise<void> {
