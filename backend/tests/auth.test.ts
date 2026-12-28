@@ -111,6 +111,23 @@ describe("GET /api/auth/me", () => {
     alice.client.cookies.set("accessToken", `${token.slice(0, -2)}xx`);
     expect((await alice.client.get("/api/auth/me")).status).toBe(401);
   });
+
+  it("answers 401 to cookies from before the move to Postgres, whose subject is an ObjectId", async () => {
+    const alice = await registerUser(server.url, "Alice");
+    const sub = "65a1b2c3d4e5f60718293a4b";
+    alice.client.cookies.set("accessToken", signAccessToken({ sub }));
+    alice.client.cookies.set("refreshToken", signRefreshToken({ sub, tokenVersion: 0 }));
+    expect((await alice.client.get("/api/auth/me")).status).toBe(401);
+    expect((await alice.client.post("/api/auth/refresh")).status).toBe(401);
+  });
+});
+
+describe("GET /api/health", () => {
+  it("reports both stores as connected", async () => {
+    const res = await new TestClient(server.url).get("/api/health");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: "ok", postgres: "connected", redis: "connected" });
+  });
 });
 
 describe("POST /api/auth/refresh", () => {
