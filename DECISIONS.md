@@ -244,4 +244,20 @@ The email system is built in three parts, each paused for review: password reset
 - **`addUserToWorkspace` uses `$addToSet`** instead of the old push-and-save. An accept and an owner's add can race, and a read-modify-write of the whole `members` array could drop one of them.
 - **Tests can now fail a send.** `testMailControl.failNext` in `utils/mailer.ts` (reset by `resetData()`) makes the next test sends throw, which covers the 503 path. `createFixture()` marks its member verified (`markVerified()`), because only verified accounts are added at once.
 
+## MongoDB → PostgreSQL + Prisma
+
+Sections above describe MongoDB as it was when each step was built. This one overrides them.
+
+- **Why.** The data is relational (members, tasks, messages and notifications all point at each other), and the AI agent work planned next needs reliable joins and, later, vector search (`pgvector`) in the same database.
+- **Prisma 7, pinned to an exact version.** Prisma 8 became stable on 2026-12-22, days before this, works very differently, and `@prisma/client` had no 8.x release yet. The CLI is a normal dependency, not a dev one, because production images run `prisma migrate deploy`.
+- **UUIDv7 ids.** Message paging, notification order and the Redux adapters all sort by id. UUIDv7 is time-ordered like ObjectId was, so none of that changed. Ids are checked before a query because Postgres errors on a malformed uuid.
+- **The API's JSON didn't change** (`_id`, `project`, `assignee`, …), except that ids are now UUIDs and `/api/health` reports `postgres` instead of `mongo`. `utils/dto.ts` does the mapping, so the frontend needed no code changes, and a new column can't leak to clients by accident.
+- **Foreign keys do the cascades.** `onDelete: Cascade` replaces the hand-written `deleteMany` chains, which could leave orphans if one failed or a new model was forgotten.
+- **Members are a join table** with a composite primary key, so adding someone twice in a race is harmless (as `$addToSet` was).
+- **Expired tokens and invites** are deleted whenever a new one is issued, because Postgres has no TTL index. Every redeem still checks `expiresAt`, so a leftover row is never usable.
+- **Old sessions get a 401, not a 500.** Cookies from before the move carry an ObjectId, so `utils/jwt.ts` rejects any token whose subject isn't a UUID.
+- **Started empty.** Nothing was imported from Atlas, and Atlas was not touched.
+- **Production migrations** run in `vercel-build`, before `next build`, over the unpooled URL. A failed migration fails the deploy, and the old version keeps serving. Migrations must therefore work with the version still running.
+- **Tests apply the real migrations** to `flowsync_test`, so a broken migration fails the suite.
+
 Full step-by-step build plan lives in `PLANNING.md`.
