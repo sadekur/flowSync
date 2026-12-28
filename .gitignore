@@ -25,6 +25,9 @@ next-env.d.ts
 # backend build output
 backend/dist/
 
+# Prisma client, generated from prisma/schema.prisma on install
+backend/src/generated/
+
 # testing / coverage
 coverage/
 
