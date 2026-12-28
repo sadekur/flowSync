@@ -39,7 +39,7 @@ Every event takes an **ack callback** with `{ ok: true, ...data }` or `{ ok: fal
 socket.emit("project:join", { projectId }, (res) => …)
 ```
 
-- `projectId`: the project's **ObjectId**. Slugs are not accepted, so each project maps to exactly one room.
+- `projectId`: the project's **id** (a UUID). Slugs are not accepted, so each project maps to exactly one room.
 - Joins room `project:{projectId}` if the user is a member of the project's workspace (same rule as `requireWorkspaceMember`).
 - On success the socket is also registered in Redis presence for the room (see `user:online` below) and the ack returns the current online snapshot: `{ ok: true, onlineUserIds: string[] }`.
 - Errors:
