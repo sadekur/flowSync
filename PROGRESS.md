@@ -357,11 +357,22 @@
   - Local role and databases created; migration applied and 186/186 tests pass on them
   - **Shipped** by the user (`release` at `7ec543c`); live health reports `postgres` and `redis` connected
   - Still to do (user): a logged-in pass, locally and on production
+- [x] AI agent, step 1: a read-only agent that answers questions about a project's tasks
+  - Backend: `agent/loop.ts` (the loop), `agent/tools.ts` (`list_tasks`), `POST …/projects/:projectId/ask`, documented in `docs/api/agent.md`
+  - Frontend: "Ask AI" box on the project page (`components/agent/AskAgent.tsx`); optional due date on the new-task form, shown on task cards
+  - `npm test` passes 195/195, against a fake Claude API
+  - Still to do (user): add `ANTHROPIC_API_KEY` to `.env` (and to Vercel before shipping), then ask a real question. **No real Claude call has been made yet**
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
 
 ## Next Steps
+
+AI agent, one step at a time, each started by the user:
+- step 2: actions (create or update a task), with the user's approval before each one
+- step 3: `@agent` in the project chat
+- step 4: memory / RAG with `pgvector`
+- later: evals, MCP
 
 All 13 build steps in `PLANNING.md` are done. Post-MVP candidates (not started):
 - a nonce-based CSP for the Next.js pages (`proxy.ts`)

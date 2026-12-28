@@ -261,4 +261,15 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **Production migrations** run in `vercel-build`, before `next build`, over the unpooled URL. A failed migration fails the deploy, and the old version keeps serving. Migrations must therefore work with the version still running.
 - **Tests apply the real migrations** to `flowsync_test`, so a broken migration fails the suite.
 
+## AI agent, step 1: read-only
+
+- **A handwritten loop on the Claude Messages API** (`backend/src/agent/loop.ts`), not LangChain, the SDK's tool runner or a hosted agent. Learning how the loop works is the goal, and step 2 (approval before an action) needs control over it anyway.
+- **The server decides what the agent may see, not the prompt.** The route runs the normal membership checks first, and tools get the project and user from that request. Claude can't name another project, because no tool accepts one. Task text can contain instructions aimed at the AI; with read-only tools limited to one project, the worst result is a wrong answer.
+- **Code works out "overdue"**, not Claude. Due dates are whole days stored as midnight UTC, compared with the asker's own calendar day.
+- **Costs are capped:** 20 questions an hour per person, 200 a day for the whole app (sign-up is open, so a per-person limit alone isn't enough), 5 turns and 90 s per question.
+- **`ANTHROPIC_API_KEY` is optional.** Without it this feature answers 503 and the rest of the app works.
+- **Claude Opus 5.6 at `medium` effort**, set in one constant. `fallbacks: "default"` lets the API retry on another model if a safety check wrongly declines a question.
+- **Tests run the real SDK against a local fake server**, so they check what is really sent and never cost money. They can't tell whether Claude's answers are good; that needs evals, planned for later.
+- **Due dates in the UI.** The API always had `dueDate`, but no form set it, so nothing could ever be overdue. The new-task form now has an optional date, and task cards show it.
+
 Full step-by-step build plan lives in `PLANNING.md`.
