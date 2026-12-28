@@ -77,5 +77,5 @@ services:
       - api
 
 volumes:
-  mongo-data:
+  postgres-data:
   redis-data:
