@@ -2,8 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { registerUser, TestClient, type TestUser } from "./helpers/api";
 import { testOutbox } from "../src/utils/mailer";
-import { AuthToken } from "../src/models/AuthToken";
-import { User } from "../src/models/User";
+import { prisma } from "../src/config/db";
 
 let server: TestServer;
 
