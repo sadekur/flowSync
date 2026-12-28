@@ -1,6 +1,6 @@
 # Notifications
 
-**Implemented (Step 10).** Notifications are stored in MongoDB and pushed live to the recipient's own sockets. They are per-user: one row is created for a specific recipient when someone else does something relevant to them.
+**Implemented (Step 10).** Notifications are stored in PostgreSQL and pushed live to the recipient's own sockets. They are per-user: one row is created for a specific recipient when someone else does something relevant to them.
 
 ## When a notification is created
 
