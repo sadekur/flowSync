@@ -5,11 +5,9 @@ import { findProjectForMember } from "../membership";
 import { addPresence, removePresence } from "../presence";
 import { projectRoom, safeAck, type IoSocket } from "../types";
 
-// Canonical ObjectIds only (no slugs) — one project must map to exactly one
-// room name no matter how the page was linked.
-const projectPayload = z.object({
-  projectId: z.string().refine((id) => mongoose.Types.ObjectId.isValid(id), "Invalid projectId"),
-});
+// Ids only (no slugs) — one project must map to exactly one room name no
+// matter how the page was linked.
+const projectPayload = z.object({ projectId: z.string().refine(isId) });
 
 export function registerProjectHandlers(socket: IoSocket): void {
   const { userId } = socket.data;
