@@ -2,7 +2,7 @@
 
 **Implemented.** Nested under a workspace. Requires auth + workspace membership (any member, not just the owner); mutating routes also require `X-CSRF-Token`.
 
-`:projectId` (like `:workspaceId`) accepts either the Mongo `_id` or the `slug` — see `docs/api/workspaces.md`. A project's `slug` is generated once from `name` and is unique **within its workspace**, not globally.
+`:projectId` (like `:workspaceId`) accepts either the `_id` or the `slug` — see `docs/api/workspaces.md`. A project's `slug` is generated once from `name` and is unique **within its workspace**, not globally.
 
 ## `POST /api/workspaces/:workspaceId/projects`
 
