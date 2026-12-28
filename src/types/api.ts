@@ -99,3 +99,10 @@ export interface Notification {
   preview: string;
   createdAt: string;
 }
+
+/** Answer from POST …/projects/:projectId/ask. */
+export interface AgentAnswer {
+  answer: string;
+  /** The tools the agent ran, in order. */
+  steps: { tool: string; input: Record<string, unknown> }[];
+}

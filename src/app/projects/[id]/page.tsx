@@ -8,6 +8,7 @@ import { CreateTaskForm } from "@/components/tasks/CreateTaskForm";
 import { TaskList } from "@/components/tasks/TaskList";
 import { ProjectLiveStatus } from "@/components/projects/ProjectLiveStatus";
 import { PresenceList } from "@/components/projects/PresenceList";
+import { AskAgent } from "@/components/agent/AskAgent";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import type { MessagePage, Project, Task, User, Workspace } from "@/types/api";
 
@@ -82,6 +83,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         <CreateTaskForm workspaceId={workspaceId} projectId={project._id} members={members} />
 
         <TaskList workspaceId={workspaceId} projectId={project._id} initialTasks={tasks} />
+
+        <AskAgent workspaceId={workspaceId} projectId={project._id} />
 
         <ChatPanel
           workspaceId={workspaceId}

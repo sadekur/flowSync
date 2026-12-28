@@ -18,6 +18,7 @@ export function CreateTaskForm({
   const dispatch = useAppDispatch();
   const [title, setTitle] = useState("");
   const [assignee, setAssignee] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -29,13 +30,14 @@ export function CreateTaskForm({
     try {
       const { task } = await apiFetch<{ task: Task }>(
         `/api/workspaces/${workspaceId}/projects/${projectId}/tasks`,
-        { method: "POST", body: JSON.stringify({ title, assignee: assignee || undefined }) },
+        { method: "POST", body: JSON.stringify({ title, assignee: assignee || undefined, dueDate: dueDate || undefined }) },
       );
       // Show it straight away; the matching task:created broadcast is deduped
       // by _id in the reducer.
       dispatch(taskUpserted({ projectId, task }));
       setTitle("");
       setAssignee("");
+      setDueDate("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong");
     } finally {
@@ -64,6 +66,13 @@ export function CreateTaskForm({
           </option>
         ))}
       </select>
+      <input
+        type="date"
+        value={dueDate}
+        onChange={(e) => setDueDate(e.target.value)}
+        aria-label="Due date"
+        className="rounded-md border border-black/15 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
+      />
       <button
         type="submit"
         disabled={pending}

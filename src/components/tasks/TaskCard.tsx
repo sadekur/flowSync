@@ -20,6 +20,10 @@ export const TaskCard = memo(function TaskCard({
       <div>
         <p className="font-medium">{task.title}</p>
         {task.description && <p className="text-sm text-zinc-600 dark:text-zinc-400">{task.description}</p>}
+        {/* A whole day stored as midnight UTC, so no time zone conversion. */}
+        {task.dueDate && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Due {task.dueDate.slice(0, 10)}</p>
+        )}
       </div>
       <TaskStatusSelect
         workspaceId={workspaceId}
