@@ -5,10 +5,8 @@ import { isRateLimited } from "../../utils/rateLimit";
 import { findProjectForMember } from "../membership";
 import { projectRoom, safeAck, type IoSocket } from "../types";
 
-// Same canonical-ObjectId rule as project:join / message:send.
-const typingPayload = z.object({
-  projectId: z.string().refine((id) => mongoose.Types.ObjectId.isValid(id), "Invalid projectId"),
-});
+// Same ids-only rule as project:join / message:send.
+const typingPayload = z.object({ projectId: z.string().refine(isId) });
 
 // Typing is ephemeral spam at worst — the client already throttles to one
 // `typing:start` per ~2.5 s, this just caps a misbehaving client per user.
