@@ -46,13 +46,13 @@ function issueTokens(user: SafeUser): AuthTokens {
 }
 
 export async function register(input: RegisterInput): Promise<RegisterResult> {
-  const existing = await User.findOne({ email: input.email });
+  const existing = await prisma.user.findUnique({ where: { email: input.email } });
   if (existing) {
     throw new ApiError(409, "Email already in use");
   }
 
   const passwordHash = await bcrypt.hash(input.password, PASSWORD_SALT_ROUNDS);
-  let user = await User.create({ name: input.name, email: input.email, passwordHash });
+  let user = await prisma.user.create({ data: { name: input.name, email: input.email, passwordHash } });
 
   // Signing up from an invite link: the invite's token came from the inbox,
   // so accepting it also verifies the address and no verification email is
