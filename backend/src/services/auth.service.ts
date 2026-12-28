@@ -211,7 +211,7 @@ export async function markEmailVerified(userId: string): Promise<void> {
 }
 
 export async function resendVerificationEmail(userId: string): Promise<void> {
-  const user = await User.findById(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new ApiError(401, "User no longer exists");
   if (user.emailVerifiedAt) throw new ApiError(400, "Your email is already verified.");
   if (await isRateLimited(`ratelimit:verify-email:${user.id}`, VERIFY_RESEND_LIMIT, VERIFY_RESEND_WINDOW_SECONDS)) {
