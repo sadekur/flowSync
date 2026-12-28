@@ -78,7 +78,7 @@ describe("POST /api/auth/verify-email", () => {
   it("refuses an expired link, a made-up token, and a missing one", async () => {
     const alice = await registerUser(server.url, "Alice");
     const token = tokenFromOutbox(alice.email);
-    await AuthToken.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    await prisma.authToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
 
     expect((await verify(token)).status).toBe(400);
     expect((await verify("made-up")).status).toBe(400);
