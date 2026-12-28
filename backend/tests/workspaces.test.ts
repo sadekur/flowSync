@@ -138,6 +138,15 @@ describe("owner-only actions", () => {
     const res = await f.owner.client.delete(`/api/workspaces/${f.workspace._id}/members/${f.owner.id}`);
     expect(res.status).toBe(400);
   });
+
+  it("changes nothing when the member to remove isn't one, even with a malformed id", async () => {
+    const f = await createFixture(server.url);
+    for (const id of [f.outsider.id, "not-an-id"]) {
+      const res = await f.owner.client.delete(`/api/workspaces/${f.workspace._id}/members/${id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.workspace.members).toEqual([f.owner.id, f.member.id]);
+    }
+  });
 });
 
 describe("DELETE /api/workspaces/:id", () => {
