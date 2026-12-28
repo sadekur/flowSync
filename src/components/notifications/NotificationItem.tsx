@@ -34,7 +34,7 @@ export const NotificationItem = memo(function NotificationItem({
 }) {
   return (
     <li>
-      {/* Links by ids — the project route accepts an ObjectId or a slug. */}
+      {/* Links by ids — the project route accepts an id or a slug. */}
       <Link
         href={`/projects/${notification.project}?workspace=${notification.workspace}`}
         className={`flex flex-col gap-0.5 rounded-md px-3 py-2 hover:bg-black/5 dark:hover:bg-white/5 ${
