@@ -63,7 +63,7 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
   if (input.inviteToken) {
     try {
       joinedWorkspace = await acceptInvite(input.inviteToken, user.id);
-      user = (await User.findById(user._id)) ?? user;
+      user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     } catch (err) {
       inviteError = err instanceof ApiError ? err.message : "The invite couldn't be accepted.";
       if (!(err instanceof ApiError)) logger.error("Accepting an invite at registration failed", err);
