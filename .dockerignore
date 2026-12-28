@@ -2,6 +2,7 @@ node_modules
 .next
 .vercel
 backend/dist
+backend/src/generated
 .git
 .env
 .env.*
