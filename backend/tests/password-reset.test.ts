@@ -155,8 +155,24 @@ describe("POST /api/auth/reset-password", () => {
     expect((await anonymous().post("/api/auth/reset-password", { token, password: "brand-new-pass" })).status).toBe(200);
   });
 
-  it("has a TTL index so MongoDB deletes expired tokens itself", async () => {
-    const indexes = await mongoose.connection.collection("authtokens").indexes();
-    expect(indexes.find((i) => i.key.expiresAt === 1)?.expireAfterSeconds).toBe(0);
+  it("lets only one of several racing requests use the link", async () => {
+    const alice = await registerUser(server.url, "Alice");
+    await requestReset(alice.email);
+    const token = tokenFromOutbox(alice.email);
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, (_, i) =>
+        anonymous().post("/api/auth/reset-password", { token, password: `brand-new-pass-${i}` }),
+      ),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400, 400, 400, 400]);
+  });
+
+  it("clears out everyone's expired tokens when a new one is issued", async () => {
+    await registerUser(server.url, "Alice");
+    await prisma.authToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+
+    const bob = await registerUser(server.url, "Bob");
+    expect((await prisma.authToken.findMany()).map((t) => t.userId)).toEqual([bob.id]);
   });
 });
