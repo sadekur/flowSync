@@ -2,6 +2,8 @@
 
 ## Current State
 
+**The move from MongoDB to PostgreSQL + Prisma is done in code on the `update` branch, but not shipped.** Production (`release`) still runs the MongoDB version. The paragraph below describes that version.
+
 **All 13 steps are complete. FlowSync is live at https://flowsync-eight.vercel.app.** It runs as one Vercel project with two services in `bom1` (Mumbai), next to the Atlas M0 cluster (GCP Mumbai) and Upstash Redis (`bom1`). A live scripted run on production with two throwaway users passed 18/18, covering SSR through the service binding, same-origin WebSocket sockets, chat, typing, presence, task events, notifications, catch-up, and the CSRF / Origin / cookie checks. `npm test` passes 181/181. Post-MVP: the email system is built. Part 1 (password reset) is done and delivering in production through Brevo. Part 2 (email verification, a banner with resend) is done and shipped. Part 3 (workspace invites, with a new members page) is done and shipped. Docker Compose + Nginx files for self-hosting are written but not run (no Docker on this machine). Still pending for the user: a logged-in browser pass, locally and on production.
 
 ## Completed
