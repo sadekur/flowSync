@@ -106,7 +106,7 @@ describe("tasks", () => {
     const res = await f.owner.client.patch(`${f.projectPath}/tasks/${task._id}`, { title: "Final" });
     expect(res.status).toBe(200);
     expect(res.body.task).toMatchObject({ title: "Final", status: "done" });
-    expect((await Task.findById(task._id))?.status).toBe("done");
+    expect((await prisma.task.findUnique({ where: { id: task._id } }))?.status).toBe("done");
   });
 
   it("returns 404 for a task looked up through another project", async () => {
