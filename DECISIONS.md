@@ -256,7 +256,7 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **Members are a join table** with a composite primary key, so adding someone twice in a race is harmless (as `$addToSet` was).
 - **Expired tokens and invites** are deleted whenever a new one is issued, because Postgres has no TTL index. Every redeem still checks `expiresAt`, so a leftover row is never usable.
 - **Old sessions get a 401, not a 500.** Cookies from before the move carry an ObjectId, so `utils/jwt.ts` rejects any token whose subject isn't a UUID.
-- **Started empty.** Nothing was imported from Atlas, and Atlas was not touched.
+- **Old data was imported once into production**, right after launch while it was still empty, by a one-off script (not kept in the repo). It ran in one transaction that compared every field before committing. Each ObjectId became a UUIDv7 with the same timestamp and order, so sorting still holds. Password hashes came over unchanged, so old passwords work; old sessions don't. Atlas was only read.
 - **Hosted on Neon, in Singapore** (the user's choice). Its free plan has no Mumbai region. Supabase does, but pauses free projects after about a week of low activity until someone resumes them by hand, which would break a demo site. Neon wakes by itself. The cost is a Mumbai–Singapore round trip per query.
 - **Production migrations** run in `vercel-build`, before `next build`, over the unpooled URL. A failed migration fails the deploy, and the old version keeps serving. Migrations must therefore work with the version still running.
 - **Tests apply the real migrations** to `flowsync_test`, so a broken migration fails the suite.
