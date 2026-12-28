@@ -1,0 +1,232 @@
+// The database schema. After changing it, run `npm run db:migrate -- --name <what>`
+// to create and apply a migration, and commit the generated SQL.
+//
+// Ids are UUIDv7: time-ordered, so sorting by id is sorting by creation time.
+// Message paging and the frontend's Redux sort order both rely on that.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../backend/src/generated/prisma"
+  // The backend compiles to CommonJS with extensionless imports.
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+
+enum NotificationType {
+  task_assigned
+  task_updated
+  message
+}
+
+enum AuthTokenPurpose {
+  password_reset
+  email_verification
+}
+
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  name            String
+  /// Always lowercased by the validators.
+  email           String    @unique
+  /// Left out of every query unless asked for (see config/db.ts).
+  passwordHash    String
+  /// Bumped to invalidate every outstanding refresh token at once (e.g. on password change).
+  tokenVersion    Int       @default(0)
+  /// When the user proved they own the address. Unverified accounts work
+  /// normally; the app only shows a banner.
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  ownedWorkspaces       Workspace[]
+  memberships           WorkspaceMember[]
+  createdProjects       Project[]
+  createdTasks          Task[]            @relation("TaskCreator")
+  assignedTasks         Task[]            @relation("TaskAssignee")
+  messages              Message[]
+  receivedNotifications Notification[]    @relation("NotificationRecipient")
+  causedNotifications   Notification[]    @relation("NotificationActor")
+  authTokens            AuthToken[]
+  sentInvites           WorkspaceInvite[]
+}
+
+model Workspace {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @db.VarChar(100)
+  /// Generated once from `name` (utils/slug.ts), never regenerated on rename.
+  slug      String   @unique
+  ownerId   String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  owner         User              @relation(fields: [ownerId], references: [id])
+  /// The owner always has a row here too: membership checks only read this.
+  members       WorkspaceMember[]
+  projects      Project[]
+  tasks         Task[]
+  messages      Message[]
+  notifications Notification[]
+  invites       WorkspaceInvite[]
+
+  @@index([ownerId])
+}
+
+model WorkspaceMember {
+  workspaceId String   @db.Uuid
+  userId      String   @db.Uuid
+  joinedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+}
+
+model Project {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @db.Uuid
+  name        String   @db.VarChar(100)
+  /// Unique per workspace, not globally (utils/slug.ts).
+  slug        String
+  description String?  @db.VarChar(2000)
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy     User           @relation(fields: [createdById], references: [id])
+  tasks         Task[]
+  messages      Message[]
+  notifications Notification[]
+
+  @@unique([workspaceId, slug])
+}
+
+model Task {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  projectId   String     @db.Uuid
+  /// Denormalized from the project, so task queries never need an extra join.
+  workspaceId String     @db.Uuid
+  title       String     @db.VarChar(200)
+  description String?    @db.VarChar(2000)
+  status      TaskStatus @default(todo)
+  assigneeId  String?    @db.Uuid
+  createdById String     @db.Uuid
+  dueDate     DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignee      User?          @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy     User           @relation("TaskCreator", fields: [createdById], references: [id])
+  notifications Notification[]
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([workspaceId])
+  @@index([assigneeId])
+}
+
+model Message {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  projectId   String   @db.Uuid
+  workspaceId String   @db.Uuid
+  senderId    String   @db.Uuid
+  text        String   @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sender        User           @relation(fields: [senderId], references: [id])
+  notifications Notification[]
+
+  /// History is paged by id within one project, in both directions.
+  @@index([projectId, id(sort: Desc)])
+  @@index([workspaceId])
+}
+
+model Notification {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  recipientId String           @db.Uuid
+  /// Who caused it. Never the recipient: self-notifications aren't created.
+  actorId     String           @db.Uuid
+  type        NotificationType
+  workspaceId String           @db.Uuid
+  projectId   String           @db.Uuid
+  taskId      String?          @db.Uuid
+  messageId   String?          @db.Uuid
+  /// A short snapshot (task title / message snippet) that survives later edits.
+  preview     String           @db.VarChar(200)
+  read        Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  recipient User      @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User      @relation("NotificationActor", fields: [actorId], references: [id])
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task      Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  message   Message?  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  /// The newest-first list, and the unread count.
+  @@index([recipientId, id(sort: Desc)])
+  @@index([recipientId, read])
+  /// Postgres doesn't index foreign keys itself; cascades look rows up by these.
+  @@index([workspaceId])
+  @@index([projectId])
+  @@index([taskId])
+  @@index([messageId])
+}
+
+/// Single-use tokens mailed to a user. Every lookup filters on `purpose`, so a
+/// token mailed for one job can't be redeemed for another.
+model AuthToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  purpose   AuthTokenPurpose
+  /// sha256 of the emailed token. The raw token never touches the database.
+  tokenHash String           @unique
+  expiresAt DateTime         @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  /// Expired rows are deleted whenever a new token is issued.
+  @@index([expiresAt])
+}
+
+/// A pending invite, addressed to an email rather than a user: the person may
+/// not have an account yet.
+model WorkspaceInvite {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  workspaceId String   @db.Uuid
+  /// Lowercased, like User.email.
+  email       String
+  invitedById String   @db.Uuid
+  /// sha256 of the emailed token (utils/tokens.ts).
+  tokenHash   String   @unique
+  expiresAt   DateTime @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation(fields: [invitedById], references: [id])
+
+  /// One pending invite per email per workspace: inviting again renews it.
+  @@unique([workspaceId, email])
+  /// Expired rows are deleted whenever a new invite is sent.
+  @@index([expiresAt])
+}
