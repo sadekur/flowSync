@@ -1,15 +1,15 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { User, type UserDocument } from "../models/User";
+import { prisma } from "../config/db";
+import type { AuthTokenPurpose } from "../generated/prisma/client";
 import { ApiError } from "../middleware/errorHandler";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/jwt";
 import type { LoginInput, RegisterInput, ResetPasswordInput } from "../validators/auth.validators";
 import { appUrl, env } from "../config/env";
-import { AuthToken } from "../models/AuthToken";
 import { isRateLimited } from "../utils/rateLimit";
 import { sendMail } from "../utils/mailer";
 import { passwordResetEmail, verifyEmailEmail } from "../utils/emails";
-import type { AuthTokenPurpose } from "../models/AuthToken";
+import type { SafeUser } from "../utils/dto";
 import { logger } from "../utils/logger";
 import { generateEmailedToken, hashToken } from "../utils/tokens";
 import { acceptInvite, type JoinedWorkspace } from "./invite.service";
