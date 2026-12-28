@@ -1,9 +1,7 @@
-import { Types } from "mongoose";
-import { Notification, type NotificationType } from "../models/Notification";
-import type { ProjectDocument } from "../models/Project";
+import { prisma } from "../config/db";
+import type { Notification, NotificationType, Project, Task } from "../generated/prisma/client";
 import type { ProjectRef } from "./project.service";
 import { getWorkspaceMemberIds } from "./workspace.service";
-import type { TaskDocument } from "../models/Task";
 import type { MessageDto } from "./message.service";
 import { emitNotification } from "../sockets/emitter";
 
@@ -23,143 +21,106 @@ export interface NotificationDto {
   createdAt: string;
 }
 
-interface PopulatedNotification {
-  _id: Types.ObjectId;
-  recipient: Types.ObjectId;
-  type: NotificationType;
-  read: boolean;
-  actor: { _id: Types.ObjectId; name: string } | null;
-  workspace: Types.ObjectId;
-  project: Types.ObjectId;
-  task?: Types.ObjectId;
-  message?: Types.ObjectId;
-  preview: string;
-  createdAt: Date;
-}
+const withActor = { actor: { select: { id: true, name: true } } } as const;
 
-function toDto(n: PopulatedNotification): NotificationDto {
+function toDto(n: Notification & { actor: { id: string; name: string } }): NotificationDto {
   return {
-    _id: n._id.toString(),
+    _id: n.id,
     type: n.type,
     read: n.read,
-    actor: n.actor ? { _id: n.actor._id.toString(), name: n.actor.name } : null,
-    workspace: n.workspace.toString(),
-    project: n.project.toString(),
-    ...(n.task ? { task: n.task.toString() } : {}),
-    ...(n.message ? { message: n.message.toString() } : {}),
+    actor: { _id: n.actor.id, name: n.actor.name },
+    workspace: n.workspaceId,
+    project: n.projectId,
+    ...(n.taskId ? { task: n.taskId } : {}),
+    ...(n.messageId ? { message: n.messageId } : {}),
     preview: n.preview,
     createdAt: n.createdAt.toISOString(),
   };
 }
 
-const ACTOR_POPULATE = { path: "actor", select: "name" } as const;
-
-/** Persists one notification and pushes it to the recipient's sockets. */
-async function createAndEmit(input: {
-  recipient: Types.ObjectId;
-  actor: string;
-  type: NotificationType;
-  workspace: Types.ObjectId;
-  project: Types.ObjectId;
-  task?: Types.ObjectId;
-  message?: Types.ObjectId;
-  preview: string;
-}): Promise<void> {
-  const created = await Notification.create(input);
-  const doc = await Notification.findById(created._id)
-    .populate<{ actor: PopulatedNotification["actor"] }>(ACTOR_POPULATE)
-    .lean<PopulatedNotification>()
-    .orFail();
-  emitNotification(doc.recipient.toString(), toDto(doc));
-}
-
 /** Notifies the assignee that a task was assigned to them. No-op if there is no
  *  assignee or the actor assigned it to themselves. */
-export async function notifyTaskAssigned(
-  project: ProjectDocument,
-  task: TaskDocument,
-  actorId: string,
-): Promise<void> {
+export async function notifyTaskAssigned(project: Project, task: Task, actorId: string): Promise<void> {
   await notifyAssignee(project, task, actorId, "task_assigned");
 }
 
 /** Notifies the assignee that a task assigned to them changed. A changed
  *  assignee reads as a fresh assignment; otherwise it's an update. */
 export async function notifyTaskUpdated(
-  project: ProjectDocument,
-  task: TaskDocument,
+  project: Project,
+  task: Task,
   actorId: string,
-  previousAssignee: string | undefined,
+  previousAssigneeId: string | null,
 ): Promise<void> {
-  const assignee = task.assignee?.toString();
-  if (!assignee) return;
-  await notifyAssignee(project, task, actorId, previousAssignee === assignee ? "task_updated" : "task_assigned");
+  await notifyAssignee(
+    project,
+    task,
+    actorId,
+    previousAssigneeId === task.assigneeId ? "task_updated" : "task_assigned",
+  );
 }
 
-async function notifyAssignee(
-  project: ProjectDocument,
-  task: TaskDocument,
-  actorId: string,
-  type: NotificationType,
-): Promise<void> {
-  const assignee = task.assignee?.toString();
-  if (!assignee || assignee === actorId) return;
-  await createAndEmit({
-    recipient: task.assignee as Types.ObjectId,
-    actor: actorId,
-    type,
-    workspace: project.workspace,
-    project: project._id,
-    task: task._id,
-    preview: task.title,
+/** Persists one notification and pushes it to the assignee's sockets. */
+async function notifyAssignee(project: Project, task: Task, actorId: string, type: NotificationType): Promise<void> {
+  if (!task.assigneeId || task.assigneeId === actorId) return;
+  const row = await prisma.notification.create({
+    data: {
+      recipientId: task.assigneeId,
+      actorId,
+      type,
+      workspaceId: project.workspaceId,
+      projectId: project.id,
+      taskId: task.id,
+      preview: task.title,
+    },
+    include: withActor,
   });
+  emitNotification(row.recipientId, toDto(row));
 }
 
 /** Notifies every workspace member except the sender that a message was posted. */
 export async function notifyNewMessage(project: ProjectRef, message: MessageDto, senderId: string): Promise<void> {
   // Same cached member list the send's membership check just read.
-  const members = await getWorkspaceMemberIds(project.workspace);
+  const members = await getWorkspaceMemberIds(project.workspaceId);
   if (!members) return;
 
   const recipients = members.filter((member) => member !== senderId);
   if (recipients.length === 0) return;
 
   const preview = message.text.length > 120 ? `${message.text.slice(0, 120)}…` : message.text;
-  const created = await Notification.insertMany(
-    recipients.map((recipient) => ({
-      recipient: new Types.ObjectId(recipient),
-      actor: new Types.ObjectId(senderId),
+  const rows = await prisma.notification.createManyAndReturn({
+    data: recipients.map((recipientId) => ({
+      recipientId,
+      actorId: senderId,
       type: "message" as const,
-      workspace: new Types.ObjectId(project.workspace),
-      project: new Types.ObjectId(project._id),
-      message: new Types.ObjectId(message._id),
+      workspaceId: project.workspaceId,
+      projectId: project.id,
+      messageId: message._id,
       preview,
     })),
-  );
+    include: withActor,
+  });
 
-  const docs = await Notification.find({ _id: { $in: created.map((doc) => doc._id) } })
-    .populate<{ actor: PopulatedNotification["actor"] }>(ACTOR_POPULATE)
-    .lean<PopulatedNotification[]>();
-
-  for (const doc of docs) emitNotification(doc.recipient.toString(), toDto(doc));
+  for (const row of rows) emitNotification(row.recipientId, toDto(row));
 }
 
 /** The recipient's newest 50 notifications, plus their true unread count. */
 export async function listNotifications(
   userId: string,
 ): Promise<{ notifications: NotificationDto[]; unreadCount: number }> {
-  const [docs, unreadCount] = await Promise.all([
-    Notification.find({ recipient: userId })
-      .sort({ _id: -1 })
-      .limit(50)
-      .populate<{ actor: PopulatedNotification["actor"] }>(ACTOR_POPULATE)
-      .lean<PopulatedNotification[]>(),
-    Notification.countDocuments({ recipient: userId, read: false }),
+  const [rows, unreadCount] = await Promise.all([
+    prisma.notification.findMany({
+      where: { recipientId: userId },
+      orderBy: { id: "desc" },
+      take: 50,
+      include: withActor,
+    }),
+    prisma.notification.count({ where: { recipientId: userId, read: false } }),
   ]);
 
-  return { notifications: docs.map(toDto), unreadCount };
+  return { notifications: rows.map(toDto), unreadCount };
 }
 
 export async function markAllRead(userId: string): Promise<void> {
-  await Notification.updateMany({ recipient: userId, read: false }, { read: true });
+  await prisma.notification.updateMany({ where: { recipientId: userId, read: false }, data: { read: true } });
 }
