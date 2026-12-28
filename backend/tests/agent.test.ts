@@ -133,12 +133,13 @@ describe("POST …/ask", () => {
     expect(requests).toHaveLength(5);
   });
 
-  it("gives up when Gemini is too slow, retry included", async () => {
+  it("gives up when Gemini is too slow, without retrying", async () => {
     const slow = { ...says("too late"), delayMs: 2_000 };
     replies = [slow, slow];
     const started = Date.now();
     await expect(runAgent("?", { projectId: "p", userId: "u", today: day(0) }, 300)).rejects.toThrow(/too long/);
     expect(Date.now() - started).toBeLessThan(1_000);
+    expect(requests).toHaveLength(1);
   });
 
   it("handles an empty reply, a cut-off reply, a used-up quota and an API error", async () => {
@@ -154,7 +155,7 @@ describe("POST …/ask", () => {
     expect(requests).toHaveLength(2);
 
     const failure = (status: number) => ({ status, body: { error: { code: status, message: "secret detail" } } });
-    replies = [failure(429), failure(429)]; // the SDK retries once
+    replies = [failure(429)];
     const limited = await ask();
     expect(limited.status).toBe(429);
     expect(limited.body.error).toMatch(/free AI limit/);

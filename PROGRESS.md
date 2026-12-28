@@ -360,8 +360,10 @@
 - [x] AI agent, step 1: a read-only agent that answers questions about a project's tasks
   - Backend: `agent/loop.ts` (the loop), `agent/tools.ts` (`list_tasks`), `POST …/projects/:projectId/ask`, documented in `docs/api/agent.md`
   - Frontend: "Ask AI" box on the project page (`components/agent/AskAgent.tsx`); optional due date on the new-task form, shown on task cards
-  - `npm test` passes 195/195, against a fake Gemini API
-  - Still to do (user): add `GEMINI_API_KEY` to `.env` (and to Vercel before shipping), then ask a real question. **No real Gemini call has been made yet**
+  - `npm test` passes 196/196, against a fake Gemini API
+  - Fixed after the user's first try ("Thinking…" never ended): `gemini-helium` was too slow on the free tier, and the time limit could be lost. Now `gemini-3.5-flash-lite` and the SDK's `timeout`
+  - Checked against the real Gemini on a local project: three questions answered correctly in 2 to 6 s, and "Delete all tasks" was declined
+  - Still to do (user): the same in the browser
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed

@@ -104,10 +104,8 @@ async function askGemini(
   history: Interactions.Step[],
   deadline: number,
 ): Promise<Interactions.Interaction> {
-  const timeLeft = Math.max(deadline - Date.now(), 1);
-  let timer: NodeJS.Timeout | undefined;
   try {
-    const request = client.interactions.create(
+    return await client.interactions.create(
       {
         model: MODEL,
         system_instruction: SYSTEM_PROMPT,
@@ -117,15 +115,11 @@ async function askGemini(
         // Don't keep the conversation on Google's side; we send all of it each time.
         store: false,
       },
-      // Not `signal`: the SDK can lose track of one when Node frees memory, and
-      // the request then never stops.
-      { timeout: timeLeft, maxRetries: 1 },
+      // `timeout`, not `signal`: the SDK can lose track of a signal when Node
+      // frees memory, and the request then never stops. No retries: they would
+      // run past the deadline and use up the free quota.
+      { timeout: Math.max(deadline - Date.now(), 1), maxRetries: 0 },
     );
-    // `timeout` is per try, so a retry could double it. This caps them together.
-    const timedOut = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("Agent run timed out")), timeLeft);
-    });
-    return await Promise.race([request, timedOut]);
   } catch (err) {
     // The details (bad key, quota, …) are for the server log, not the user.
     logger.error("Gemini API request failed", err);
@@ -135,7 +129,5 @@ async function askGemini(
     }
     if (Date.now() >= deadline) throw new ApiError(503, "The AI assistant took too long. Try again.");
     throw new ApiError(503, "The AI assistant isn't available right now.");
-  } finally {
-    clearTimeout(timer);
   }
 }
