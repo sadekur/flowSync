@@ -1,18 +1,18 @@
 import type { Message, Notification, Task, User } from "@/types/api";
 
-// ObjectId-shaped ids that sort in creation order (the slices order by _id).
+// UUIDv7-shaped ids that sort in creation order (the slices order by _id).
 let counter = 0;
-export function objectId(): string {
+export function testId(): string {
   counter += 1;
-  return (Math.floor(Date.now() / 1000).toString(16) + counter.toString(16).padStart(16, "0")).slice(0, 24);
+  return `01900000-0000-7000-8000-${counter.toString(16).padStart(12, "0")}`;
 }
 
-export const PROJECT_ID = "aaaaaaaaaaaaaaaaaaaaaaaa";
-export const WORKSPACE_ID = "bbbbbbbbbbbbbbbbbbbbbbbb";
+export const PROJECT_ID = "01900000-0000-7000-a000-00000000000a";
+export const WORKSPACE_ID = "01900000-0000-7000-a000-00000000000b";
 
 export function makeUser(name: string, overrides: Partial<User> = {}): User {
   return {
-    _id: objectId(),
+    _id: testId(),
     name,
     email: `${name.toLowerCase()}@example.com`,
     tokenVersion: 0,
@@ -25,7 +25,7 @@ export function makeUser(name: string, overrides: Partial<User> = {}): User {
 
 export function makeMessage(sender: { _id: string; name: string } | null, text: string, overrides: Partial<Message> = {}): Message {
   return {
-    _id: objectId(),
+    _id: testId(),
     project: PROJECT_ID,
     sender,
     text,
@@ -36,7 +36,7 @@ export function makeMessage(sender: { _id: string; name: string } | null, text: 
 
 export function makeTask(title: string, overrides: Partial<Task> = {}): Task {
   return {
-    _id: objectId(),
+    _id: testId(),
     project: PROJECT_ID,
     workspace: WORKSPACE_ID,
     title,
@@ -50,7 +50,7 @@ export function makeTask(title: string, overrides: Partial<Task> = {}): Task {
 
 export function makeNotification(preview: string, overrides: Partial<Notification> = {}): Notification {
   return {
-    _id: objectId(),
+    _id: testId(),
     type: "task_assigned",
     read: false,
     actor: { _id: "dddddddddddddddddddddddd", name: "Dana" },
