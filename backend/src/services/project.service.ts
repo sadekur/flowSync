@@ -1,9 +1,5 @@
-import type { Types } from "mongoose";
-import { Project, type ProjectDocument } from "../models/Project";
-import { Task } from "../models/Task";
-import { Message } from "../models/Message";
-import { Notification } from "../models/Notification";
-import type { WorkspaceDocument } from "../models/Workspace";
+import { prisma } from "../config/db";
+import type { Project } from "../generated/prisma/client";
 import { generateUniqueSlug } from "../utils/slug";
 import { cacheAside, cacheKeys, invalidateCache } from "../utils/cache";
 import type { CreateProjectInput, UpdateProjectInput } from "../validators/project.validators";
@@ -13,54 +9,52 @@ import type { CreateProjectInput, UpdateProjectInput } from "../validators/proje
 const PROJECT_WORKSPACE_TTL_SECONDS = 5 * 60;
 
 export async function createProject(
-  workspace: WorkspaceDocument,
-  createdBy: string,
+  workspaceId: string,
+  createdById: string,
   input: CreateProjectInput,
-): Promise<ProjectDocument> {
+): Promise<Project> {
   const slug = await generateUniqueSlug(input.name, async (candidate) => {
-    const existing = await Project.exists({ workspace: workspace._id, slug: candidate });
+    const existing = await prisma.project.findUnique({
+      where: { workspaceId_slug: { workspaceId, slug: candidate } },
+      select: { id: true },
+    });
     return existing !== null;
   });
 
-  return Project.create({
-    workspace: workspace._id,
-    slug,
-    name: input.name,
-    description: input.description,
-    createdBy,
+  return prisma.project.create({
+    data: { workspaceId, slug, name: input.name, description: input.description, createdById },
   });
 }
 
-export async function listProjects(workspace: WorkspaceDocument): Promise<ProjectDocument[]> {
-  return Project.find({ workspace: workspace._id }).sort({ createdAt: -1 });
+export async function listProjects(workspaceId: string): Promise<Project[]> {
+  return prisma.project.findMany({ where: { workspaceId }, orderBy: { id: "desc" } });
 }
 
-export async function updateProject(project: ProjectDocument, input: UpdateProjectInput): Promise<ProjectDocument> {
-  if (input.name !== undefined) project.name = input.name;
-  if (input.description !== undefined) project.description = input.description;
-  await project.save();
-  return project;
+export async function updateProject(project: Project, input: UpdateProjectInput): Promise<Project> {
+  // Prisma skips undefined fields, so only what was sent is written.
+  return prisma.project.update({
+    where: { id: project.id },
+    data: { name: input.name, description: input.description },
+  });
 }
 
 // Just enough of a project to write under it (messages, notifications) —
-// what the cached socket membership check returns instead of a full document.
+// what the cached socket membership check returns instead of a full row.
 export interface ProjectRef {
-  _id: string;
-  workspace: string;
+  id: string;
+  workspaceId: string;
 }
 
 /** The project's workspace id, or null if it doesn't exist. Cached. */
 export async function getProjectWorkspaceId(projectId: string): Promise<string | null> {
   return cacheAside(cacheKeys.projectWorkspace(projectId), PROJECT_WORKSPACE_TTL_SECONDS, async () => {
-    const project = await Project.findById(projectId).select("workspace").lean<{ workspace: Types.ObjectId }>();
-    return project ? project.workspace.toString() : null;
+    const project = await prisma.project.findUnique({ where: { id: projectId }, select: { workspaceId: true } });
+    return project?.workspaceId ?? null;
   });
 }
 
-export async function deleteProject(project: ProjectDocument): Promise<void> {
-  await Task.deleteMany({ project: project._id });
-  await Message.deleteMany({ project: project._id });
-  await Notification.deleteMany({ project: project._id });
-  await project.deleteOne();
+/** Tasks, messages and notifications go with it (ON DELETE CASCADE). */
+export async function deleteProject(project: Project): Promise<void> {
+  await prisma.project.delete({ where: { id: project.id } });
   await invalidateCache(cacheKeys.projectWorkspace(project.id));
 }
