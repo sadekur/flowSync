@@ -62,7 +62,7 @@ socket.emit("message:send", { projectId, text }, (res) => …)
 // res: { ok: true, message: Message } | { ok: false, error: string }
 ```
 
-- `projectId`: the project's **ObjectId** (no slugs).
+- `projectId`: the project's **id** (no slugs).
 - `text`: trimmed, then must be 1–2000 chars. Stored and sent back as plain text.
 - The sender does **not** need to have joined the room. Workspace membership is re-checked against the database on **every** send, not just at join time. So a member removed from the workspace can't keep posting from a room they joined earlier.
 - On success the message is saved, broadcast as `message:new` to room `project:{projectId}` (the sender's own sockets included), and returned in the ack. Clients should dedupe by `_id`.
@@ -80,7 +80,7 @@ socket.emit("typing:start", { projectId }, (res) => …)
 socket.emit("typing:stop", { projectId }, (res) => …)
 ```
 
-- `projectId`: the project's **ObjectId** (no slugs).
+- `projectId`: the project's **id** (no slugs).
 - Ephemeral — nothing is stored anywhere. `typing:start` re-checks workspace membership (like `message:send`) and is rate-limited: **30 starts per 10 s per user** (the client already throttles to one per ~2.5 s, so this only caps a misbehaving client). `typing:stop` skips both checks: it only ever clears an indicator and reveals nothing, and it's sent on input-clear and page navigation where speed matters more.
 - The server relays `typing:start`/`typing:stop` to the project room **excluding the sender** (`socket.to(room)`), carrying `{ projectId, userId }`.
 - Errors: `"Invalid projectId"`, `"Rate limited"`, `"Project not found"` (start only), `"Internal error"`.
