@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
 import { z } from "zod";
+import { isId } from "../../utils/ids";
 import { logger } from "../../utils/logger";
 import { findProjectForMember } from "../membership";
 import { addPresence, removePresence } from "../presence";
