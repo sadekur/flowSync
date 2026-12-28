@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { TASK_STATUSES } from "../models/Task";
+import { TaskStatus } from "../generated/prisma/enums";
+import { idSchema } from "../utils/ids";
 
-const statusSchema = z.enum(TASK_STATUSES);
-const objectIdSchema = z.string().trim().regex(/^[0-9a-fA-F]{24}$/, "must be a valid id");
+const statusSchema = z.enum(TaskStatus);
 
 const taskFields = {
   title: z.string().trim().min(1, "title is required").max(200, "title is too long"),
