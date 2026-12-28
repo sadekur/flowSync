@@ -1,62 +1,58 @@
-import { Task, type TaskDocument } from "../models/Task";
-import { Notification } from "../models/Notification";
-import type { ProjectDocument } from "../models/Project";
-import type { WorkspaceDocument } from "../models/Workspace";
+import { prisma } from "../config/db";
+import type { Project, Task } from "../generated/prisma/client";
 import { ApiError } from "../middleware/errorHandler";
+import { memberIds, type WorkspaceWithMembers } from "../utils/dto";
 import type { CreateTaskInput, UpdateTaskInput } from "../validators/task.validators";
 
-function assertAssigneeIsMember(workspace: WorkspaceDocument, assignee: string | undefined): void {
-  if (!assignee) return;
-
-  const isMember = workspace.members.some((m) => m.toString() === assignee);
-  if (!isMember) {
+function assertAssigneeIsMember(workspace: WorkspaceWithMembers, assignee: string | undefined): void {
+  if (assignee && !memberIds(workspace).includes(assignee)) {
     throw new ApiError(400, "Assignee must be a member of the workspace");
   }
 }
 
 export async function createTask(
-  workspace: WorkspaceDocument,
-  project: ProjectDocument,
-  createdBy: string,
+  workspace: WorkspaceWithMembers,
+  project: Project,
+  createdById: string,
   input: CreateTaskInput,
-): Promise<TaskDocument> {
+): Promise<Task> {
   assertAssigneeIsMember(workspace, input.assignee);
 
-  return Task.create({
-    project: project._id,
-    workspace: workspace._id,
-    title: input.title,
-    description: input.description,
-    status: input.status,
-    assignee: input.assignee,
-    dueDate: input.dueDate,
-    createdBy,
+  return prisma.task.create({
+    data: {
+      projectId: project.id,
+      workspaceId: workspace.id,
+      title: input.title,
+      description: input.description,
+      status: input.status,
+      assigneeId: input.assignee,
+      dueDate: input.dueDate,
+      createdById,
+    },
   });
 }
 
-export async function listTasks(project: ProjectDocument): Promise<TaskDocument[]> {
-  return Task.find({ project: project._id }).sort({ createdAt: -1 });
+export async function listTasks(projectId: string): Promise<Task[]> {
+  return prisma.task.findMany({ where: { projectId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
 }
 
-export async function updateTask(
-  workspace: WorkspaceDocument,
-  task: TaskDocument,
-  input: UpdateTaskInput,
-): Promise<TaskDocument> {
-  if (input.assignee !== undefined) {
-    assertAssigneeIsMember(workspace, input.assignee);
-    task.set("assignee", input.assignee);
-  }
-  if (input.title !== undefined) task.title = input.title;
-  if (input.description !== undefined) task.description = input.description;
-  if (input.status !== undefined) task.status = input.status;
-  if (input.dueDate !== undefined) task.dueDate = input.dueDate;
+export async function updateTask(workspace: WorkspaceWithMembers, task: Task, input: UpdateTaskInput): Promise<Task> {
+  assertAssigneeIsMember(workspace, input.assignee);
 
-  await task.save();
-  return task;
+  // Prisma skips undefined fields, so only what was sent is written.
+  return prisma.task.update({
+    where: { id: task.id },
+    data: {
+      title: input.title,
+      description: input.description,
+      status: input.status,
+      assigneeId: input.assignee,
+      dueDate: input.dueDate,
+    },
+  });
 }
 
-export async function deleteTask(task: TaskDocument): Promise<void> {
-  await Notification.deleteMany({ task: task._id });
-  await task.deleteOne();
+/** Its notifications go with it (ON DELETE CASCADE). */
+export async function deleteTask(task: Task): Promise<void> {
+  await prisma.task.delete({ where: { id: task.id } });
 }
