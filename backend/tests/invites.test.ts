@@ -149,11 +149,15 @@ describe("POST /api/invites/lookup", () => {
     const { owner, membersPath } = await ownerWithWorkspace();
     const email = freshEmail();
     await owner.client.post(membersPath, { email });
-    await WorkspaceInvite.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    await prisma.workspaceInvite.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
 
     expect((await anonymous().post("/api/invites/lookup", { token: inviteToken(email) })).status).toBe(400);
     expect((await anonymous().post("/api/invites/lookup", { token: "made-up" })).status).toBe(400);
     expect((await anonymous().post("/api/invites/lookup", {})).status).toBe(400);
+
+    // Expired invites are cleared out by the next one sent.
+    await owner.client.post(membersPath, { email: freshEmail() });
+    expect(await prisma.workspaceInvite.count()).toBe(1);
   });
 });
 
