@@ -2,7 +2,7 @@
 
 **Implemented.** An owner invites by email with `POST /api/workspaces/:workspaceId/members` (see `docs/api/workspaces.md`), which also lists and cancels invites. The routes here are for the person who got the email.
 
-The email links to `{APP_URL}/invite#token=<token>`. The token sits in the URL **fragment**, which browsers never send to a server. Only its sha256 is stored (`WorkspaceInvite`, one per workspace + email, deleted by a TTL index after it expires). An invite lasts **7 days** and works once.
+The email links to `{APP_URL}/invite#token=<token>`. The token sits in the URL **fragment**, which browsers never send to a server. Only its sha256 is stored (`WorkspaceInvite`, one per workspace + email, deleted when the next invite is sent after it expires). An invite lasts **7 days** and works once.
 
 Accepting needs **both** the token and a session for an account whose email is the invited one. Holding a forwarded or leaked link isn't enough. Since the token can only have come from that inbox, accepting also sets the account's `emailVerifiedAt`.
 
