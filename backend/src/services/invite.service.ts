@@ -1,13 +1,13 @@
-import { Types } from "mongoose";
-import { User, type UserDocument } from "../models/User";
-import { WorkspaceInvite } from "../models/WorkspaceInvite";
-import type { WorkspaceDocument } from "../models/Workspace";
+import { prisma } from "../config/db";
+import type { WorkspaceInvite } from "../generated/prisma/client";
 import { ApiError } from "../middleware/errorHandler";
 import { appUrl } from "../config/env";
 import { isRateLimited } from "../utils/rateLimit";
 import { sendMail } from "../utils/mailer";
 import { addedToWorkspaceEmail, workspaceInviteEmail } from "../utils/emails";
 import { generateEmailedToken, hashToken } from "../utils/tokens";
+import { memberIds, type SafeUser, type WorkspaceWithMembers } from "../utils/dto";
+import { isId } from "../utils/ids";
 import { logger } from "../utils/logger";
 import { addUserToWorkspace } from "./workspace.service";
 
@@ -44,20 +44,14 @@ export interface JoinedWorkspace {
 }
 
 export type AddOrInviteResult =
-  | { kind: "added"; workspace: WorkspaceDocument }
+  | { kind: "added"; workspace: WorkspaceWithMembers }
   | { kind: "invited"; invite: InviteDto };
 
-function toInviteDto(invite: {
-  _id: Types.ObjectId;
-  email: string;
-  invitedBy: Types.ObjectId;
-  expiresAt: Date;
-  createdAt: Date;
-}): InviteDto {
+function toInviteDto(invite: WorkspaceInvite): InviteDto {
   return {
-    _id: invite._id.toString(),
+    _id: invite.id,
     email: invite.email,
-    invitedBy: invite.invitedBy.toString(),
+    invitedBy: invite.invitedById,
     expiresAt: invite.expiresAt.toISOString(),
     createdAt: invite.createdAt.toISOString(),
   };
@@ -71,25 +65,25 @@ function toInviteDto(invite: {
  * can accept it.
  */
 export async function addOrInvite(
-  workspace: WorkspaceDocument,
+  workspace: WorkspaceWithMembers,
   inviterId: string,
   email: string,
 ): Promise<AddOrInviteResult> {
-  const user = await User.findOne({ email });
-  if (user && workspace.members.some((m) => m.toString() === user.id)) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (user && memberIds(workspace).includes(user.id)) {
     throw new ApiError(409, "User is already a member");
   }
   if (await isRateLimited(`ratelimit:workspace-add:${inviterId}`, ADD_LIMIT, ADD_WINDOW_SECONDS)) {
     throw new ApiError(429, "Too many members added or invited. Try again in an hour.");
   }
-  const inviter = await User.findById(inviterId);
+  const inviter = await prisma.user.findUnique({ where: { id: inviterId } });
   if (!inviter) throw new ApiError(401, "User no longer exists");
 
   if (user?.emailVerifiedAt) {
     const updated = await addUserToWorkspace(workspace.id, user.id);
     if (!updated) throw new ApiError(404, "Workspace not found");
     // Any pending invite for them is moot now.
-    await WorkspaceInvite.deleteMany({ workspace: workspace._id, email });
+    await prisma.workspaceInvite.deleteMany({ where: { workspaceId: workspace.id, email } });
     await notifyAdded(user, inviter, updated);
     return { kind: "added", workspace: updated };
   }
@@ -98,7 +92,7 @@ export async function addOrInvite(
 }
 
 /** Best effort: the member is in either way, so a failed send is only logged. */
-async function notifyAdded(user: UserDocument, inviter: UserDocument, workspace: WorkspaceDocument): Promise<void> {
+async function notifyAdded(user: SafeUser, inviter: SafeUser, workspace: WorkspaceWithMembers): Promise<void> {
   if (!appUrl) {
     logger.error("A member was added but no APP_URL is configured, so no email was sent");
     return;
@@ -111,26 +105,28 @@ async function notifyAdded(user: UserDocument, inviter: UserDocument, workspace:
 }
 
 /** Creates or renews the email's invite and mails it. Throws 503 if it can't be sent. */
-async function sendInvite(workspace: WorkspaceDocument, inviter: UserDocument, email: string): Promise<InviteDto> {
+async function sendInvite(workspace: WorkspaceWithMembers, inviter: SafeUser, email: string): Promise<InviteDto> {
   if (!appUrl) {
     logger.error("An invite was requested but no APP_URL is configured, so no link can be built");
     throw new ApiError(503, "We couldn't send the invite just now. Try again in a few minutes.");
   }
 
+  // Postgres has no TTL index, so expired invites are cleared out here.
+  await prisma.workspaceInvite.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+
   const token = generateEmailedToken();
   // Inviting the same email again replaces its token, so the earlier link
   // stops working and only the newest email can be used.
-  const invite = await WorkspaceInvite.findOneAndUpdate(
-    { workspace: workspace._id, email },
-    {
-      $set: {
-        invitedBy: inviter._id,
-        tokenHash: hashToken(token),
-        expiresAt: new Date(Date.now() + INVITE_TTL_DAYS * 86_400_000),
-      },
-    },
-    { upsert: true, returnDocument: "after" },
-  );
+  const renewed = {
+    invitedById: inviter.id,
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + INVITE_TTL_DAYS * 86_400_000),
+  };
+  const invite = await prisma.workspaceInvite.upsert({
+    where: { workspaceId_email: { workspaceId: workspace.id, email } },
+    create: { workspaceId: workspace.id, email, ...renewed },
+    update: renewed,
+  });
 
   // In the fragment, like reset and verification links: it never reaches a
   // server log or a Referer header.
@@ -139,7 +135,7 @@ async function sendInvite(workspace: WorkspaceDocument, inviter: UserDocument, e
     await sendMail(workspaceInviteEmail(email, inviter.name, workspace.name, url, INVITE_TTL_DAYS));
   } catch (err) {
     // An invite nobody received would show as pending with no way to use it.
-    await WorkspaceInvite.deleteOne({ _id: invite._id });
+    await prisma.workspaceInvite.deleteMany({ where: { id: invite.id } });
     logger.error("Invite email failed to send", err);
     throw new ApiError(503, "We couldn't send the invite just now. Try again in a few minutes.");
   }
@@ -147,32 +143,35 @@ async function sendInvite(workspace: WorkspaceDocument, inviter: UserDocument, e
 }
 
 export async function listInvites(workspaceId: string): Promise<InviteDto[]> {
-  const invites = await WorkspaceInvite.find({ workspace: workspaceId, expiresAt: { $gt: new Date() } })
-    .sort({ createdAt: -1 })
-    .lean();
+  const invites = await prisma.workspaceInvite.findMany({
+    where: { workspaceId, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+  });
   return invites.map(toInviteDto);
 }
 
 export async function cancelInvite(workspaceId: string, inviteId: string): Promise<void> {
-  if (!Types.ObjectId.isValid(inviteId)) throw new ApiError(404, "Invite not found");
-  const { deletedCount } = await WorkspaceInvite.deleteOne({ _id: inviteId, workspace: workspaceId });
-  if (deletedCount === 0) throw new ApiError(404, "Invite not found");
+  if (!isId(inviteId)) throw new ApiError(404, "Invite not found");
+  const { count } = await prisma.workspaceInvite.deleteMany({ where: { id: inviteId, workspaceId } });
+  if (count === 0) throw new ApiError(404, "Invite not found");
 }
 
 async function findLiveInvite(token: string) {
-  return WorkspaceInvite.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } })
-    .populate<{ workspace: { _id: Types.ObjectId; name: string; slug: string } | null }>("workspace", "name slug")
-    .populate<{ invitedBy: { name: string } | null }>("invitedBy", "name");
+  const invite = await prisma.workspaceInvite.findUnique({
+    where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
+    include: { workspace: { select: { name: true } }, invitedBy: { select: { name: true } } },
+  });
+  if (!invite) throw new ApiError(400, INVALID_INVITE);
+  return invite;
 }
 
 /** For the invite page. Read-only, so a mail scanner opening the link changes nothing. */
 export async function previewInvite(token: string): Promise<InvitePreview> {
   const invite = await findLiveInvite(token);
-  if (!invite?.workspace) throw new ApiError(400, INVALID_INVITE);
   return {
     email: invite.email,
     workspaceName: invite.workspace.name,
-    invitedByName: invite.invitedBy?.name ?? "Someone",
+    invitedByName: invite.invitedBy.name,
     expiresAt: invite.expiresAt.toISOString(),
   };
 }
@@ -185,21 +184,26 @@ export async function previewInvite(token: string): Promise<InvitePreview> {
  */
 export async function acceptInvite(token: string, userId: string): Promise<JoinedWorkspace> {
   const invite = await findLiveInvite(token);
-  if (!invite?.workspace) throw new ApiError(400, INVALID_INVITE);
 
-  const user = await User.findById(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new ApiError(401, "User no longer exists");
   if (user.email !== invite.email) {
     throw new ApiError(403, `This invite is for ${invite.email}. Log in with that account to accept it.`);
   }
 
-  // Atomic, so the same link can't be redeemed twice by racing requests.
-  const redeemed = await WorkspaceInvite.findOneAndDelete({ _id: invite._id, tokenHash: invite.tokenHash });
-  if (!redeemed) throw new ApiError(400, INVALID_INVITE);
+  // The delete decides who wins, so racing requests can't both redeem the
+  // link. Matching the hash too means a just-renewed invite isn't consumed.
+  const { count } = await prisma.workspaceInvite.deleteMany({
+    where: { id: invite.id, tokenHash: invite.tokenHash },
+  });
+  if (count === 0) throw new ApiError(400, INVALID_INVITE);
 
-  const workspace = await addUserToWorkspace(invite.workspace._id.toString(), user.id);
+  const workspace = await addUserToWorkspace(invite.workspaceId, user.id);
   if (!workspace) throw new ApiError(400, INVALID_INVITE);
-  await User.updateOne({ _id: user._id, emailVerifiedAt: null }, { $set: { emailVerifiedAt: new Date() } });
+  await prisma.user.updateMany({
+    where: { id: user.id, emailVerifiedAt: null },
+    data: { emailVerifiedAt: new Date() },
+  });
 
   return { _id: workspace.id, name: workspace.name, slug: workspace.slug };
 }
