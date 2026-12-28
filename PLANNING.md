@@ -2,6 +2,8 @@
 
 ## Goal
 
+> **Update (2026-12-28):** the database is now PostgreSQL + Prisma, not MongoDB + Mongoose (see `DECISIONS.md`). The plan below is kept as originally written.
+
 Build a small real-time team collaboration platform to learn and practice Socket.IO, Redis, MongoDB, and modern full-stack development (source: `DevFlow_Minimal_Development_Guideline.pdf`).
 
 ## MVP feature scope
