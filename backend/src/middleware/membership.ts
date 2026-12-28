@@ -1,29 +1,20 @@
 import type { NextFunction, Request, Response } from "express";
-import mongoose from "mongoose";
-import { Workspace } from "../models/Workspace";
-import { Project } from "../models/Project";
-import { Task } from "../models/Task";
+import { prisma } from "../config/db";
+import { memberIds, workspaceMembersInclude } from "../utils/dto";
+import { isId } from "../utils/ids";
 import { ApiError } from "./errorHandler";
 
-function isValidObjectId(id: unknown): id is string {
-  return typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
-}
-
-// Workspace/Project URL params can be either the Mongo _id or the slug
+// Workspace/Project URL params can be either the id or the slug
 // (see utils/slug.ts) — whichever the frontend linked to.
-function idOrSlugFilter(param: unknown): Record<string, unknown> | null {
+function idOrSlugFilter(param: unknown): { id: string } | { slug: string } | null {
   if (typeof param !== "string" || param.length === 0) return null;
-  return isValidObjectId(param) ? { _id: param } : { slug: param };
+  return isId(param) ? { id: param } : { slug: param };
 }
 
 export async function loadWorkspace(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const filter = idOrSlugFilter(req.params.workspaceId);
-  if (!filter) {
-    next(new ApiError(404, "Workspace not found"));
-    return;
-  }
-
-  const workspace = await Workspace.findOne(filter);
+  const workspace =
+    filter && (await prisma.workspace.findUnique({ where: filter, include: workspaceMembersInclude }));
   if (!workspace) {
     next(new ApiError(404, "Workspace not found"));
     return;
@@ -34,9 +25,7 @@ export async function loadWorkspace(req: Request, _res: Response, next: NextFunc
 }
 
 export function requireWorkspaceMember(req: Request, _res: Response, next: NextFunction): void {
-  const isMember = req.workspace!.members.some((m) => m.toString() === req.userId);
-
-  if (!isMember) {
+  if (!req.userId || !memberIds(req.workspace!).includes(req.userId)) {
     next(new ApiError(403, "Not a member of this workspace"));
     return;
   }
@@ -45,7 +34,7 @@ export function requireWorkspaceMember(req: Request, _res: Response, next: NextF
 }
 
 export function requireWorkspaceOwner(req: Request, _res: Response, next: NextFunction): void {
-  if (req.workspace!.owner.toString() !== req.userId) {
+  if (req.workspace!.ownerId !== req.userId) {
     next(new ApiError(403, "Only the workspace owner can do this"));
     return;
   }
@@ -55,12 +44,8 @@ export function requireWorkspaceOwner(req: Request, _res: Response, next: NextFu
 
 export async function loadProject(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const filter = idOrSlugFilter(req.params.projectId);
-  if (!filter) {
-    next(new ApiError(404, "Project not found"));
-    return;
-  }
-
-  const project = await Project.findOne({ ...filter, workspace: req.workspace!._id });
+  const project =
+    filter && (await prisma.project.findFirst({ where: { ...filter, workspaceId: req.workspace!.id } }));
   if (!project) {
     next(new ApiError(404, "Project not found"));
     return;
@@ -72,12 +57,9 @@ export async function loadProject(req: Request, _res: Response, next: NextFuncti
 
 export async function loadTask(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const { taskId } = req.params;
-  if (!isValidObjectId(taskId)) {
-    next(new ApiError(404, "Task not found"));
-    return;
-  }
-
-  const task = await Task.findOne({ _id: taskId, project: req.project!._id });
+  const task = isId(taskId)
+    ? await prisma.task.findFirst({ where: { id: taskId, projectId: req.project!.id } })
+    : null;
   if (!task) {
     next(new ApiError(404, "Task not found"));
     return;
