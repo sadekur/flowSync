@@ -124,11 +124,11 @@ describe("tasks", () => {
     const f = await createFixture(server.url);
     const task = (await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Gone", assignee: f.member.id })).body
       .task;
-    expect(await Notification.countDocuments({ task: task._id })).toBe(1);
+    expect(await prisma.notification.count({ where: { taskId: task._id } })).toBe(1);
 
     expect((await f.member.client.delete(`${f.projectPath}/tasks/${task._id}`)).status).toBe(204);
     expect((await f.member.client.get(`${f.projectPath}/tasks/${task._id}`)).status).toBe(404);
-    expect(await Notification.countDocuments({ task: task._id })).toBe(0);
+    expect(await prisma.notification.count({ where: { taskId: task._id } })).toBe(0);
   });
 
   it("is closed to non-members (403) and needs CSRF for writes (403)", async () => {
