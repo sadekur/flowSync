@@ -20,7 +20,7 @@ Served cache-aside from Redis (`cache:user:{userId}:workspaces`, 5 min TTL). Eve
 
 **200** `{ "workspace": {...} }` · **403** not a member · **404** no such workspace.
 
-`owner` and `members` are populated here (`{ _id, name, email }` each) — the only workspace route that does this, since authorization checks elsewhere in `middleware/membership.ts` compare `members` as raw ObjectIds. The frontend uses this populated form to build the task-assignee dropdown (`src/app/projects/[id]/page.tsx`).
+`owner` and `members` are populated here (`{ _id, name, email }` each) — the only workspace route that does this; the others return `owner` and `members` as plain ids. The frontend uses this populated form to build the task-assignee dropdown (`src/app/projects/[id]/page.tsx`).
 
 ## `PATCH /api/workspaces/:workspaceId`
 
