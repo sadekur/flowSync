@@ -99,7 +99,7 @@ Browser automation must not register or log in accounts, so check the pages that
 
 **Dev and production use separate databases.** `DATABASE_URL` in `.env` is a local PostgreSQL; production's is set in Vercel. The local one also holds the human user's own workspaces/projects: when live-verifying a step, create throwaway users/data and delete only those afterwards.
 
-**The old MongoDB Atlas database is kept, unused by this code.** It holds the user's data from before the migration (nothing was imported). Production moved to Postgres on 2026-12-28. Don't write to Atlas; `MONGO_URI` stays in Vercel only so a rollback to the old version works, until the user says to remove it.
+**The old MongoDB Atlas database is kept, unused by this code.** It holds the user's data from before the migration (copied into production's Postgres on 2026-12-28, but not into the local one). Production moved to Postgres on 2026-12-28. Don't write to Atlas; `MONGO_URI` stays in Vercel only so a rollback to the old version works, until the user says to remove it.
 
 ## Architecture
 
