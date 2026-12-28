@@ -50,12 +50,13 @@ describe("projects", () => {
   it("cascades a delete to the project's tasks, messages and notifications", async () => {
     const f = await createFixture(server.url);
     await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Child", assignee: f.member.id });
-    await createMessage({ _id: f.project._id, workspace: f.workspace._id }, f.owner.id, "hi");
+    await createMessage({ id: f.project._id, workspaceId: f.workspace._id }, f.owner.id, "hi");
 
     expect((await f.owner.client.delete(f.projectPath)).status).toBe(204);
-    expect(await Task.countDocuments({ project: f.project._id })).toBe(0);
-    expect(await Message.countDocuments({ project: f.project._id })).toBe(0);
-    expect(await Notification.countDocuments({ project: f.project._id })).toBe(0);
+    const gone = { where: { projectId: f.project._id } };
+    expect(await prisma.task.count(gone)).toBe(0);
+    expect(await prisma.message.count(gone)).toBe(0);
+    expect(await prisma.notification.count(gone)).toBe(0);
   });
 });
 
