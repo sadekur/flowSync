@@ -50,7 +50,7 @@ describe("registration", () => {
     expect(await verifiedAt(alice)).toBeNull();
 
     const token = tokenFromOutbox(alice.email);
-    const stored = await AuthToken.find({ purpose: "email_verification" }).lean();
+    const stored = await prisma.authToken.findMany({ where: { purpose: "email_verification" } });
     expect(stored).toHaveLength(1);
     expect(JSON.stringify(stored)).not.toContain(token);
     // An unverified account isn't locked out of anything.
