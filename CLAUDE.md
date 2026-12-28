@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-FlowSync — a real-time team collaboration platform (auth, workspaces/projects, tasks, chat, presence, notifications) built as a learning project for Socket.IO, Redis, and MongoDB on a Next.js + Express stack. It is being built one guideline step at a time (see `PLANNING.md`), pausing for review after each step — don't jump ahead to future steps unless asked.
+FlowSync — a real-time team collaboration platform (auth, workspaces/projects, tasks, chat, presence, notifications) built as a learning project for Socket.IO, Redis, and PostgreSQL (MongoDB until 2026-12-28) on a Next.js + Express stack. It is being built one guideline step at a time (see `PLANNING.md`), pausing for review after each step — don't jump ahead to future steps unless asked.
 
 Read these before making non-trivial changes:
 - `PLANNING.md` — MVP scope and the 13 build steps (current step lives in `PROGRESS.md`)
