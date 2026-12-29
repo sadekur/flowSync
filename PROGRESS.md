@@ -375,6 +375,12 @@
   - Project page: tasks on the left, Ask AI and chat on the right; one column on phones
   - Fixed: the Geist font was loaded but Arial was shown; the dev "1 Issue" badge came from a browser extension editing `<body>`
   - Checked in a browser with made-up data (desktop, phone width, dark mode); the logged-in check is still to do (user)
+- [x] AI agent, step 2 (2026-12-29): creating and changing tasks, with the user's approval before each one
+  - Backend: `agent/proposals.ts` (`propose_new_task`, `propose_task_change`); the `ask` response now has `proposals`
+  - Frontend: `components/agent/ProposalCard.tsx`, with Approve and Cancel, showing old and new values
+  - `npm test` passes 208/208
+  - Checked against the real Gemini on a local project: seven requests, one in Bangla, gave the right proposals or a clear refusal, and left the tasks unchanged
+  - Checked in a browser with made-up data: Approve and Cancel; the logged-in check is still to do (user)
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
@@ -382,7 +388,6 @@
 ## Next Steps
 
 AI agent, one step at a time, each started by the user:
-- step 2: actions (create or update a task), with the user's approval before each one
 - step 3: `@agent` in the project chat
 - step 4: memory / RAG with `pgvector`
 - later: evals, MCP

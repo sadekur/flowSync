@@ -274,6 +274,15 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **Tests run the real SDK against a local fake server**, so they check what is really sent and never use the quota. They can't tell whether the model's answers are good; that needs evals, planned for later.
 - **Due dates in the UI.** The API always had `dueDate`, but no form set it, so nothing could ever be overdue. The new-task form now has an optional date, and task cards show it.
 
+## AI agent, step 2: actions with approval
+
+- **The agent proposes, the user's click writes.** The proposing tools have no code path to a write. Approve sends the proposal to the existing task routes, so membership, CSRF, validation, broadcasts and notifications are the same as for a task made by hand, and no second write path has to be kept safe.
+- **The approval card is drawn from the data that will be sent**, never from the model's words. Task text can carry instructions aimed at the AI; the worst result is a proposal the user can see and cancel. The due date shows its weekday, so a wrong "Friday" stands out.
+- **The model uses names and titles, not ids.** The server matches them, and refuses anything unknown or ambiguous instead of guessing.
+- **The prompt lists the next seven days with their weekdays**, so "Friday" is looked up, not worked out.
+- **Proposals aren't stored.** They live in the open page only. Each question still stands alone, so the agent asks for the whole request again when something is missing.
+- **No deleting**, because it can't be undone.
+
 ## UI pass
 
 - **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.
