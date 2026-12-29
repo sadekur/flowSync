@@ -60,7 +60,7 @@ async function getAnswer(
     })));
     return answer;
   } catch (err) {
-    if (err instanceof ApiError && err.status === 429) return err.message;
+    if (err instanceof ApiError && err.statusCode === 429) return err.message;
     logger.error("agent chat answer failed", err);
     return "I can't answer right now. Try again in a minute.";
   }

@@ -1,10 +1,12 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { createFixture, type Fixture } from "./helpers/api";
 import { env } from "../src/config/env";
 import { runAgent } from "../src/agent/loop";
+import { mentionsAgent } from "../src/agent/chat";
+import { connectSocket, join, recordEvents, settle, type ClientSocket } from "./helpers/sockets";
 
 // The real SDK talks to this local stand-in for the Gemini API, which plays
 // back scripted replies and records what it was sent.
@@ -401,5 +403,105 @@ describe("POST …/ask", () => {
     for (let i = 0; i < 20; i++) expect((await ask(f.owner)).status).toBe(200);
     expect((await ask(f.owner)).status).toBe(429);
     expect((await ask(f.member)).status).toBe(200);
+  });
+});
+
+describe("@agent in the chat", () => {
+  const open: ClientSocket[] = [];
+  afterEach(() => {
+    for (const socket of open.splice(0)) socket.close();
+  });
+
+  /** Both people in the project's room; `seen` is what the member receives. */
+  async function joinBoth(f: Fixture) {
+    const [owner, member] = await Promise.all([f.owner, f.member].map((user) => connectSocket(server.url, user)));
+    open.push(owner!, member!);
+    for (const socket of open) await join(socket, f.project._id);
+    const seen = recordEvents(member!, "message:new");
+    const send = (socket: ClientSocket, text: string, extra = {}) =>
+      socket.timeout(3_000).emitWithAck("message:send", { projectId: f.project._id, text, ...extra });
+    const arrived = (count: number) => vi.waitFor(() => expect(seen).toHaveLength(count), 3_000);
+    return { owner: owner!, member: member!, seen, send, arrived };
+  }
+
+  it("recognises a mention, but not an address or a longer word", () => {
+    for (const yes of ["@agent hi", "hey @Agent, what's overdue?", "ask\n@agent", "@agent. Hello"]) {
+      expect(mentionsAgent(yes), yes).toBe(true);
+    }
+    for (const no of ["agent", "me@agent.com", "@agents hi", "@agent.com", "@agent-x"]) {
+      expect(mentionsAgent(no), no).toBe(false);
+    }
+  });
+
+  it("posts the answer for the whole room, and in the history, as the AI's", async () => {
+    const f = await createFixture(server.url);
+    await addTasks(f);
+    const chat = await joinBoth(f);
+    replies = [calls({ overdueOnly: true }), says("One task is overdue: Late.")];
+
+    const ack = await chat.send(chat.owner, "@agent what's overdue?", { timeZone: "UTC" });
+    if (!ack.ok) throw new Error(ack.error);
+    await chat.arrived(2);
+
+    const reply = chat.seen[1]!;
+    expect(reply).toMatchObject({
+      sender: null,
+      text: "One task is overdue: Late.",
+      agentReplyTo: { _id: ack.message._id, name: "Owner" },
+    });
+    expect((await f.member.client.get(`${f.projectPath}/messages`)).body.messages).toEqual(chat.seen);
+    expect(resultData(1).tasks.map((t: any) => t.title)).toEqual(["Late"]);
+    expect(requests[0].input[0].content[0].text).toMatch(/\n\nOwner: @agent what's overdue\?$/);
+    // One notification for the question, none for the answer.
+    expect((await f.member.client.get("/api/notifications")).body.unreadCount).toBe(2);
+    expect((await f.owner.client.get("/api/notifications")).body.unreadCount).toBe(0);
+  });
+
+  it("only reads there, even if Gemini names a proposing tool", async () => {
+    const f = await createFixture(server.url);
+    const chat = await joinBoth(f);
+    replies = [calls({ title: "x" }, "propose_new_task"), says("Use the Ask AI box.")];
+    await chat.send(chat.owner, "@agent create a task x");
+    await chat.arrived(2);
+    expect(requests[0].tools.map((tool: any) => tool.name)).toEqual(["list_tasks", "list_projects", "list_members"]);
+    expect(toolResult(1).is_error).toBe(true);
+  });
+
+  it("remembers earlier @agent messages, and never sees the rest of the chat", async () => {
+    const f = await createFixture(server.url);
+    const chat = await joinBoth(f);
+    await chat.send(chat.owner, "private words");
+    await settle();
+    expect(requests).toHaveLength(0);
+
+    replies = [says("First answer.")];
+    await chat.send(chat.owner, "@agent first");
+    await chat.arrived(3);
+    replies = [says("Second answer.")];
+    await chat.send(chat.member, "@agent second");
+    await chat.arrived(5);
+
+    expect(requests[1].input.map((step: any) => step.content[0].text)).toEqual([
+      "Owner: @agent first",
+      "First answer.",
+      expect.stringMatching(/Member: @agent second$/),
+    ]);
+    expect(JSON.stringify(requests)).not.toContain("private words");
+  });
+
+  it("says so in the chat when it fails or the person is over the limit", async () => {
+    const f = await createFixture(server.url);
+    const chat = await joinBoth(f);
+    replies = [{ status: 500, body: { error: { message: "secret detail" } } }];
+    await chat.send(chat.owner, "@agent hi");
+    await chat.arrived(2);
+    expect(chat.seen[1]!.text).toBe("I can't answer right now. Try again in a minute.");
+
+    // The box and the chat share one limit: 1 used above, 19 here.
+    replies = Array.from({ length: 19 }, () => says("ok"));
+    for (let i = 0; i < 19; i++) await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
+    await chat.send(chat.owner, "@agent again");
+    await chat.arrived(4);
+    expect(chat.seen[3]!.text).toMatch(/Try again in an hour/);
   });
 });

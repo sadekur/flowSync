@@ -161,4 +161,37 @@ describe("ChatPanel", () => {
     });
     expect(screen.getByText("live!")).toBeTruthy();
   });
+
+  it("sends the time zone with @agent, waits for the AI, and shows its answer as the AI's", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ messages: [], hasMore: false });
+    const { store } = renderChat();
+    act(() => {
+      store.dispatch(socketConnect());
+      latestSocket().serverAccept();
+    });
+    await userEvent.type(screen.getByRole("textbox", { name: "Message" }), "@agent what's overdue?");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    const sent = latestSocket().lastEmit("message:send");
+    expect(sent.payload).toMatchObject({ timeZone: expect.any(String) });
+    const question = makeMessage({ _id: me._id, name: "Me" }, "@agent what's overdue?", {
+      createdAt: new Date().toISOString(),
+    });
+    act(() => {
+      sent.ack({ ok: true, message: question });
+    });
+    expect(await screen.findByText("AI is thinking…")).toBeTruthy();
+
+    const answer = makeMessage(null, "Nothing.", { agentReplyTo: { _id: question._id, name: "Me" } });
+    act(() => {
+      store.dispatch(messagesReceived({ projectId: PROJECT_ID, messages: [answer] }));
+    });
+    expect(screen.getByText(/^AI, to Me ·/)).toBeTruthy();
+    expect(screen.queryByText("AI is thinking…")).toBeNull();
+  });
+
+  it("doesn't wait for an answer to an old @agent message", async () => {
+    renderChat([makeMessage({ _id: bob._id, name: "Bob" }, "@agent hello?")]);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByText("AI is thinking…")).toBeNull();
+  });
 });
