@@ -277,6 +277,7 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 ## UI pass
 
 - **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.
+- **The tasks slice replaces a task instead of merging it.** The API leaves empty fields out, so merging an unassigned task kept its old assignee on screen.
 - **"Overdue" is only worked out in the browser** (`components/tasks/dueDate.ts`), because the server doesn't know the viewer's time zone. The rule matches the agent's `list_tasks`.
 - **`suppressHydrationWarning` on `<body>`**: extensions add attributes there before React starts. It covers that one element, so real mismatches inside the page are still reported.
 

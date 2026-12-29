@@ -32,12 +32,12 @@ describe("TaskCard status select", () => {
     const request = deferred<{ task: typeof task }>();
     vi.mocked(apiFetch).mockReturnValue(request.promise);
 
-    const { store } = renderWithStore(<TaskCard workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} task={task} today={null} />);
+    const { store } = renderWithStore(<TaskCard workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} task={task} members={[]} today={null} />);
     store.dispatch(tasksHydrated({ projectId: PROJECT_ID, tasks: [task] }));
     expect(screen.getByText("Write tests")).toBeTruthy();
     expect(screen.getByText("Step 12")).toBeTruthy();
 
-    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    const select = screen.getByRole("combobox", { name: /^Status of/ }) as HTMLSelectElement;
     await userEvent.selectOptions(select, "done");
 
     // Optimistic while in flight, and locked against a second change.
@@ -56,9 +56,9 @@ describe("TaskCard status select", () => {
   it("reverts and shows the API's error when the PATCH fails", async () => {
     const task = makeTask("Locked", { status: "in_progress" });
     vi.mocked(apiFetch).mockRejectedValue(new ApiError(403, "Not a member of this workspace"));
-    renderWithStore(<TaskCard workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} task={task} today={null} />);
+    renderWithStore(<TaskCard workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} task={task} members={[]} today={null} />);
 
-    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    const select = screen.getByRole("combobox", { name: /^Status of/ }) as HTMLSelectElement;
     await userEvent.selectOptions(select, "done");
 
     expect(await screen.findByText("Not a member of this workspace")).toBeTruthy();
@@ -68,8 +68,8 @@ describe("TaskCard status select", () => {
 
   it("falls back to a generic error for a network failure", async () => {
     vi.mocked(apiFetch).mockRejectedValue(new TypeError("fetch failed"));
-    renderWithStore(<TaskCard workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} task={makeTask("Offline")} today={null} />);
-    await userEvent.selectOptions(screen.getByRole("combobox"), "in_progress");
+    renderWithStore(<TaskCard workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} task={makeTask("Offline")} members={[]} today={null} />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /^Status of/ }), "in_progress");
     expect(await screen.findByText("Couldn't update status")).toBeTruthy();
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { apiFetch } from "@/lib/client-api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAllTasks, tasksHydrated, tasksSynced, tasksSyncStarted } from "@/store/tasksSlice";
@@ -57,7 +57,6 @@ export function TaskList({
   }, [inRoom, workspaceId, projectId, dispatch]);
 
   const today = useToday();
-  const names = useMemo(() => new Map(members.map((member) => [member._id, member.name])), [members]);
 
   const count = (status: Task["status"]) => tasks.filter((task) => task.status === status).length;
   const overdue = tasks.filter((task) => isOverdue(task, today)).length;
@@ -79,8 +78,7 @@ export function TaskList({
             workspaceId={workspaceId}
             projectId={projectId}
             task={task}
-            assigneeName={task.assignee && names.get(task.assignee)}
-            creatorName={names.get(task.createdBy)}
+            members={members}
             today={today}
           />
         ))}

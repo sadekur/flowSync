@@ -72,6 +72,17 @@ describe("tasks", () => {
     expect(list.body.tasks.map((t: { _id: string }) => t._id)).toEqual([b.body.task._id, a.body.task._id]);
   });
 
+  it("assigns an existing task, keeps the assignee on other changes, and unassigns it with null", async () => {
+    const f = await createFixture(server.url);
+    const { task } = (await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Later" })).body;
+    const patch = async (body: unknown) =>
+      (await f.owner.client.patch(`${f.projectPath}/tasks/${task._id}`, body)).body.task.assignee;
+
+    expect(await patch({ assignee: f.member.id })).toBe(f.member.id);
+    expect(await patch({ status: "done" })).toBe(f.member.id);
+    expect(await patch({ assignee: null })).toBeUndefined();
+  });
+
   it("only accepts a current workspace member as assignee (400 otherwise)", async () => {
     const f = await createFixture(server.url);
     const ok = await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Mine", assignee: f.member.id });

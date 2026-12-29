@@ -370,6 +370,7 @@
   - Still to do (user): the same in the browser
 - [x] UI pass (2026-12-29), asked for because task cards didn't say whose task it was
   - Task cards show who a task is assigned to, who created it, and overdue dates in red; a count line sits above the list
+  - An "Assigned to" menu on every card gives a task to someone, or takes it away (`PATCH` with `assignee: null`)
   - One set of colours and controls for every page (`globals.css`: tokens, `.field`, `.btn`, `.btn-primary`, `.panel`), and `components/ui/Avatar.tsx`
   - Project page: tasks on the left, Ask AI and chat on the right; one column on phones
   - Fixed: the Geist font was loaded but Arial was shown; the dev "1 Issue" badge came from a browser extension editing `<body>`

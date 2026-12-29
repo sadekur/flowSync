@@ -29,7 +29,7 @@ const tasksSlice = createSlice({
     tasksHydrated(state, action: PayloadAction<{ projectId: string; tasks: Task[] }>) {
       const { projectId, tasks } = action.payload;
       if (state.projectId === projectId) {
-        tasksAdapter.upsertMany(state, tasks);
+        tasksAdapter.setMany(state, tasks);
         return;
       }
       tasksAdapter.setAll(state, tasks);
@@ -57,10 +57,12 @@ const tasksSlice = createSlice({
     },
     // `task:created` / `task:updated` broadcasts, plus a mutation's own REST
     // response so the actor sees the change before the broadcast lands.
-    // Upserting by _id makes receiving the same task twice harmless.
+    // Keyed by _id, so receiving the same task twice is harmless. Replaced, not
+    // merged: the API leaves empty fields out, so a merge would keep the old
+    // assignee of a task that no longer has one.
     taskUpserted(state, action: PayloadAction<{ projectId: string; task: Task }>) {
       if (state.projectId !== action.payload.projectId) return;
-      tasksAdapter.upsertOne(state, action.payload.task);
+      tasksAdapter.setOne(state, action.payload.task);
       if (state.syncTouched) state.syncTouched[action.payload.task._id] = true;
     },
     taskRemoved(state, action: PayloadAction<{ projectId: string; taskId: string }>) {

@@ -4,7 +4,7 @@ import { ApiError } from "../middleware/errorHandler";
 import { memberIds, type WorkspaceWithMembers } from "../utils/dto";
 import type { CreateTaskInput, UpdateTaskInput } from "../validators/task.validators";
 
-function assertAssigneeIsMember(workspace: WorkspaceWithMembers, assignee: string | undefined): void {
+function assertAssigneeIsMember(workspace: WorkspaceWithMembers, assignee: string | null | undefined): void {
   if (assignee && !memberIds(workspace).includes(assignee)) {
     throw new ApiError(400, "Assignee must be a member of the workspace");
   }
