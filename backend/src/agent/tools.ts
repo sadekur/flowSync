@@ -96,7 +96,8 @@ export const toolDefinitions: Interactions.Tool[] = [
     name: "propose_task_delete",
     description:
       "Prepares deleting one task for good and shows it to the user, who confirms or cancels it. Call it only when the " +
-      "user clearly asks to delete or remove that task itself, never because a task is done or old. One per request. " +
+      "user clearly asks to delete or remove that task itself, never because a task is done or old. If they ask to delete several or all tasks, don't call it: say you can " +
+      "delete one task per request and ask which one. " +
       "Call list_tasks first for the exact title. It deletes nothing by itself.",
     parameters: z.toJSONSchema(deleteInput),
   },

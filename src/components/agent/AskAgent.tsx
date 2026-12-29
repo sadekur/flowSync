@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiFetch, ApiError } from "@/lib/client-api";
-import { ProposalCard, summarizeProposal, type Decision } from "./ProposalCard";
+import { ProposalCard, proposalKey, summarizeProposal, type Decision, type Outcome } from "./ProposalCard";
 import type { AgentAnswer } from "@/types/api";
 
 /** Earlier turns sent with a question. The API accepts at most 5. */
@@ -10,8 +10,8 @@ const REMEMBERED_TURNS = 5;
 
 interface Turn extends AgentAnswer {
   question: string;
-  /** By index in `proposals`; undefined while the user hasn't decided. */
-  decisions: (Decision | undefined)[];
+  /** By index in `proposals`; undefined while it waits for the user. */
+  outcomes: (Outcome | undefined)[];
 }
 
 function errorMessage(err: unknown): string {
@@ -31,8 +31,8 @@ function describeStep({ tool, input }: AgentAnswer["steps"][number]): string {
 }
 
 /** What the agent gets to remember of a turn, within the API's length limits. */
-function toHistory({ question, answer, proposals, decisions }: Turn) {
-  const outcome = proposals.map((proposal, i) => summarizeProposal(proposal, decisions[i])).join("\n");
+function toHistory({ question, answer, proposals, outcomes }: Turn) {
+  const outcome = proposals.map((proposal, i) => summarizeProposal(proposal, outcomes[i])).join("\n");
   return { question, answer: answer.slice(0, 4000), ...(outcome ? { outcome: outcome.slice(0, 3000) } : {}) };
 }
 
@@ -68,7 +68,17 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
       });
-      setTurns((prev) => [...prev, { ...result, question: asked, decisions: [] }]);
+      const newKeys = new Set(result.proposals.map(proposalKey));
+      setTurns((prev) => [
+        // A corrected proposal takes the place of the one it corrects.
+        ...prev.map((turn) => ({
+          ...turn,
+          outcomes: turn.proposals.map(
+            (proposal, i) => turn.outcomes[i] ?? (newKeys.has(proposalKey(proposal)) ? ("replaced" as const) : undefined),
+          ),
+        })),
+        { ...result, question: asked, outcomes: [] },
+      ]);
     } catch (err) {
       setError(errorMessage(err));
       // Give the question back, unless they're already typing another.
@@ -82,9 +92,9 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
     setTurns((prev) =>
       prev.map((turn, i) => {
         if (i !== turnIndex) return turn;
-        const decisions = [...turn.decisions];
-        decisions[proposalIndex] = decision;
-        return { ...turn, decisions };
+        const outcomes = [...turn.outcomes];
+        outcomes[proposalIndex] = decision;
+        return { ...turn, outcomes };
       }),
     );
   }
@@ -122,6 +132,7 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
                   workspaceId={workspaceId}
                   openProjectId={projectId}
                   proposal={proposal}
+                  replaced={turn.outcomes[index] === "replaced"}
                   onDecision={(decision) => recordDecision(turnIndex, index, decision)}
                 />
               ))}

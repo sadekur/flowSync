@@ -81,3 +81,27 @@ it("remembers the conversation and what the user decided, until Start over", asy
   await screen.findByText("Sure.");
   expect(lastBody().history).toEqual([]);
 });
+
+it("replaces a waiting proposal when the agent corrects it", async () => {
+  const answer = (input: { title: string; dueDate?: string }) => ({
+    answer: "Please approve.",
+    steps: [],
+    proposals: [
+      { action: "create" as const, project: { _id: PROJECT_ID, name: "Site" }, task: null, input, names: {} },
+    ],
+  });
+  vi.mocked(apiFetch).mockResolvedValue(answer({ title: "Fix login" }));
+  await ask("Create a task");
+  await screen.findByRole("button", { name: "Approve" });
+
+  vi.mocked(apiFetch).mockResolvedValue(answer({ title: "fix login", dueDate: "2027-01-04" }));
+  await send("Due Monday");
+  expect(await screen.findByText("Replaced by the newer one below.")).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
+
+  // Something else leaves the waiting one alone.
+  vi.mocked(apiFetch).mockResolvedValue(answer({ title: "Write docs" }));
+  await send("Another task");
+  await screen.findByText("Write docs");
+  expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2);
+});

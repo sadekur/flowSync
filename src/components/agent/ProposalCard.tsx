@@ -36,11 +36,23 @@ const FIELDS: [keyof Values, string][] = [
 ];
 
 export type Decision = "done" | "cancelled";
+/** `replaced`: the agent proposed the same thing again, corrected. */
+export type Outcome = Decision | "replaced";
 
-const DECISION_TEXT = { done: "approved and saved", cancelled: "cancelled by the user", waiting: "not approved yet" };
+const OUTCOME_TEXT = {
+  done: "approved and saved",
+  cancelled: "cancelled by the user",
+  replaced: "replaced by a newer proposal",
+  waiting: "not approved yet",
+};
+
+/** Two proposals with the same key are about the same task, so only the newer one should be approvable. */
+export function proposalKey({ action, project, task, input }: TaskProposal): string {
+  return `${action} ${project._id} ${task?._id ?? input.title?.toLowerCase()}`;
+}
 
 /** One line for the agent's memory: what it proposed and what the user decided. */
-export function summarizeProposal({ action, project, task, input, names }: TaskProposal, decision?: Decision): string {
+export function summarizeProposal({ action, project, task, input, names }: TaskProposal, outcome?: Outcome): string {
   const what = {
     create: `New task "${input.title}"`,
     change: `Change to "${task?.title}"`,
@@ -49,7 +61,7 @@ export function summarizeProposal({ action, project, task, input, names }: TaskP
   const values = FIELDS.filter(([field]) => input[field] !== undefined && !(action === "create" && field === "title"))
     .map(([field, label]) => `${label}: ${describe(field, input, names).slice(0, 200)}`)
     .join(", ");
-  return `${what} in project "${project.name}"${values && ` (${values})`}: ${DECISION_TEXT[decision ?? "waiting"]}.`;
+  return `${what} in project "${project.name}"${values && ` (${values})`}: ${OUTCOME_TEXT[outcome ?? "waiting"]}.`;
 }
 
 /**
@@ -61,17 +73,21 @@ export function ProposalCard({
   workspaceId,
   openProjectId,
   proposal,
+  replaced = false,
   onDecision,
 }: {
   workspaceId: string;
   openProjectId: string;
   proposal: TaskProposal;
+  replaced?: boolean;
   onDecision: (decision: Decision) => void;
 }) {
   const { action, project, task, input, names } = proposal;
   const dispatch = useAppDispatch();
-  const [state, setState] = useState<"waiting" | "saving" | Decision>("waiting");
+  const [ownState, setState] = useState<"waiting" | "saving" | Decision>("waiting");
   const [error, setError] = useState<string | null>(null);
+  // Not while saving: that request is already on its way.
+  const state = replaced && ownState === "waiting" ? "replaced" : ownState;
   const deleting = action === "delete";
 
   async function send(): Promise<void> {
@@ -140,7 +156,7 @@ export function ProposalCard({
           </div>
         ))}
       </dl>
-      {deleting && state !== "done" && state !== "cancelled" && (
+      {deleting && (state === "waiting" || state === "saving") && (
         <p className="mt-2 text-red-700 dark:text-red-400">This can’t be undone.</p>
       )}
       {state === "done" && (
@@ -151,6 +167,7 @@ export function ProposalCard({
       {state === "cancelled" && (
         <p className="mt-3 text-muted">Cancelled. Nothing was {deleting ? "deleted" : "saved"}.</p>
       )}
+      {state === "replaced" && <p className="mt-3 text-muted">Replaced by the newer one below.</p>}
       {(state === "waiting" || state === "saving") && (
         <div className="mt-3 flex gap-2">
           <button
