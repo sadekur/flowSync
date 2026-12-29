@@ -197,8 +197,16 @@ describe("POST …/ask", () => {
     const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "Create a task" });
 
     const input = { title: "Fix login", assignee: f.member.id, dueDate: day(3), status: "todo" };
-    expect(res.body.proposals).toEqual([{ task: null, input, names: { [f.member.id]: "Member" } }]);
-    expect(toolResult(1).result[0].text).toContain("NOT saved");
+    expect(res.body.proposals).toEqual([
+      {
+        action: "create",
+        project: { _id: f.project._id, name: f.project.name },
+        task: null,
+        input,
+        names: { [f.member.id]: "Member" },
+      },
+    ]);
+    expect(toolResult(1).result[0].text).toContain("NOT done yet");
     // Ids go to the browser, never to Gemini.
     expect(JSON.stringify(requests)).not.toContain(f.member.id);
     const tasks = async () => (await f.owner.client.get(`${f.projectPath}/tasks`)).body.tasks;
@@ -213,7 +221,7 @@ describe("POST …/ask", () => {
     await addTasks(f);
     replies = [
       calls({ task: "late", status: "done", dueDate: day(-3), removeAssignee: true }, "propose_task_change"),
-      calls({ task: "No date", assignee: "me" }, "propose_task_change"),
+      calls({ task: "Due today", assignee: "me", removeDueDate: true }, "propose_task_change"),
       says("Please approve them."),
     ];
 
@@ -222,7 +230,10 @@ describe("POST …/ask", () => {
     const [first, second] = res.body.proposals;
     expect(first).toMatchObject({ task: { title: "Late", status: "todo" }, names: { [f.member.id]: "Member" } });
     expect(first.input).toEqual({ status: "done", assignee: null });
-    expect(second.input).toEqual({ assignee: f.member.id });
+    expect(second.input).toEqual({ assignee: f.member.id, dueDate: null });
+    const undated = await f.member.client.patch(`${f.projectPath}/tasks/${second.task._id}`, second.input);
+    expect(undated.status).toBe(200);
+    expect(undated.body.task.dueDate).toBeUndefined();
     const path = `${f.projectPath}/tasks/${first.task._id}`;
     expect((await f.member.client.get(path)).body.task).toEqual(first.task);
 
@@ -236,12 +247,21 @@ describe("POST …/ask", () => {
     const f = await createFixture(server.url);
     await addTasks(f);
     for (let i = 0; i < 2; i++) await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Twin" });
+    // Another workspace's project is as unknown as one that doesn't exist.
+    const other = await f.outsider.client.post("/api/workspaces", { name: "Other" });
+    const path = `/api/workspaces/${other.body.workspace._id}/projects`;
+    expect((await f.outsider.client.post(path, { name: "Elsewhere" })).status).toBe(201);
     const bad: [string, unknown, RegExp][] = [
       ["propose_new_task", { title: "x", assignee: "Outsider" }, /No member is called/],
+      ["propose_new_task", { title: "x", project: "Elsewhere" }, /No project in this workspace/],
+      ["propose_task_change", { task: "Late", dueDate: day(1), removeDueDate: true }, /not both/],
+      ["propose_task_change", { task: "No date", removeDueDate: true }, /Nothing to change/],
+      ["propose_task_delete", { task: "Nope" }, /No task in the project/],
+      ["list_tasks", { project: "Elsewhere" }, /No project in this workspace/],
       ["propose_new_task", { title: "x", dueDate: "Friday" }, /dueDate/],
       ["propose_new_task", { title: " " }, /title/],
       ["propose_new_task", { title: "x", projectId: "other" }, /projectId/],
-      ["propose_task_change", { task: "Nope", status: "done" }, /No task in this project/],
+      ["propose_task_change", { task: "Nope", status: "done" }, /No task in the project/],
       ["propose_task_change", { task: "Twin", status: "done" }, /2 tasks have that title/],
       ["propose_task_change", { task: "Late", status: "todo" }, /Nothing to change/],
       ["propose_task_change", { task: "Late", assignee: "me", removeAssignee: true }, /not both/],
@@ -256,6 +276,72 @@ describe("POST …/ask", () => {
     }
   });
 
+  it("reads and proposes in another project of the workspace when it's named", async () => {
+    const f = await createFixture(server.url);
+    const projects = f.projectPath.slice(0, f.projectPath.lastIndexOf("/"));
+    const site = (await f.owner.client.post(projects, { name: "Marketing site" })).body.project;
+    await f.owner.client.post(`${projects}/${site._id}/tasks`, { title: "Write blog" });
+    replies = [
+      calls({ project: "marketing SITE" }),
+      calls({ project: "Marketing site", task: "Write blog", status: "done" }, "propose_task_change"),
+      calls({ project: "Marketing site", title: "Post it" }, "propose_new_task"),
+      says("Please approve."),
+    ];
+
+    const res = await f.member.client.post(`${f.projectPath}/ask`, { question: "Finish the blog task" });
+
+    expect(resultData(1).tasks.map((t: any) => t.title)).toEqual(["Write blog"]);
+    const project = { _id: site._id, name: "Marketing site" };
+    expect(res.body.proposals).toMatchObject([
+      { action: "change", project, task: { title: "Write blog", project: site._id }, input: { status: "done" } },
+      { action: "create", project, task: null, input: { title: "Post it", status: "todo" } },
+    ]);
+  });
+
+  it("proposes one delete per request, without deleting", async () => {
+    const f = await createFixture(server.url);
+    await addTasks(f);
+    replies = [
+      calls({ task: "Late" }, "propose_task_delete"),
+      calls({ task: "No date" }, "propose_task_delete"),
+      says("Please confirm."),
+    ];
+
+    const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "Delete all tasks" });
+
+    expect(res.body.proposals).toMatchObject([{ action: "delete", task: { title: "Late" }, input: {} }]);
+    expect(toolResult(2).is_error).toBe(true);
+    expect((await f.owner.client.get(`${f.projectPath}/tasks`)).body.tasks).toHaveLength(4);
+  });
+
+  it("sends the earlier turns, with what became of the proposals, before the new question", async () => {
+    const f = await createFixture(server.url);
+    replies = [says("ok")];
+    const history = [
+      { question: "Create a task", answer: "Who is it for?" },
+      { question: "Member", answer: "Please approve.", outcome: 'New task "Fix": cancelled by the user.' },
+    ];
+
+    const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "Try again", history });
+
+    expect(res.status).toBe(200);
+    const sent = requests[0].input.map((step: any) => [step.type, step.content[0].text]);
+    expect(sent.slice(0, 4)).toEqual([
+      ["user_input", "Create a task"],
+      ["model_output", "Who is it for?"],
+      ["user_input", "Member"],
+      ["model_output", "Please approve."],
+    ]);
+    expect(sent[4][0]).toBe("user_input");
+    expect(sent[4][1]).toMatch(/^Today is .*cancelled by the user\.\n\nTry again$/s);
+
+    const tooLong = await f.owner.client.post(`${f.projectPath}/ask`, {
+      question: "?",
+      history: Array(6).fill(history[0]),
+    });
+    expect(tooLong.status).toBe(400);
+  });
+
   it("stops after five turns", async () => {
     const f = await createFixture(server.url);
     replies = Array.from({ length: 10 }, () => calls({}));
@@ -267,7 +353,7 @@ describe("POST …/ask", () => {
     const slow = { ...says("too late"), delayMs: 2_000 };
     replies = [slow, slow];
     const started = Date.now();
-    await expect(runAgent("?", { workspaceId: "w", projectId: "p", userId: "u", today: day(0) }, 300)).rejects.toThrow(/too long/);
+    await expect(runAgent("?", { workspaceId: "w", projectId: "p", userId: "u", today: day(0) }, [], 300)).rejects.toThrow(/too long/);
     expect(Date.now() - started).toBeLessThan(1_000);
     expect(requests).toHaveLength(1);
   });

@@ -72,6 +72,15 @@ describe("tasks", () => {
     expect(list.body.tasks.map((t: { _id: string }) => t._id)).toEqual([b.body.task._id, a.body.task._id]);
   });
 
+  it("removes a due date with null", async () => {
+    const f = await createFixture(server.url);
+    const { task } = (await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Dated", dueDate: "2027-01-01" })).body;
+    expect(task.dueDate).toBe("2027-01-01T00:00:00.000Z");
+    const res = await f.owner.client.patch(`${f.projectPath}/tasks/${task._id}`, { dueDate: null });
+    expect(res.status).toBe(200);
+    expect(res.body.task.dueDate).toBeUndefined();
+  });
+
   it("assigns an existing task, keeps the assignee on other changes, and unassigns it with null", async () => {
     const f = await createFixture(server.url);
     const { task } = (await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Later" })).body;
