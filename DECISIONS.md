@@ -280,8 +280,17 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **The approval card is drawn from the data that will be sent**, never from the model's words. Task text can carry instructions aimed at the AI; the worst result is a proposal the user can see and cancel. The due date shows its weekday, so a wrong "Friday" stands out.
 - **The model uses names and titles, not ids.** The server matches them, and refuses anything unknown or ambiguous instead of guessing.
 - **The prompt lists the next seven days with their weekdays**, so "Friday" is looked up, not worked out.
-- **Proposals aren't stored.** They live in the open page only. Each question still stands alone, so the agent asks for the whole request again when something is missing.
-- **No deleting**, because it can't be undone.
+- **Proposals aren't stored.** They live in the open page only.
+- **The page keeps the conversation** and sends the last 5 turns with each question, so the server stores nothing. A made-up history can only fool the person who made it up. Each turn carries what became of its proposals, so "make it Monday" works both before and after approval.
+- **A corrected proposal replaces the waiting one** (same action, project and task), in code. Relying on the user to cancel the old card would leave two approvable copies.
+- **Deleting is one task per request**, enforced on the server. It can't be undone, so no single question can line up a wipe.
+
+## AI agent, step 3: `@agent` in the chat
+
+- **It only reads in the chat.** Everyone sees the answer, and an Approve button there would be open to the whole team. The proposing tools are left off the menu and refused if named anyway.
+- **It sees only messages addressed to it.** On the free tier Google may use what it's sent, so the rest of the team's chat stays out, at the price of not being able to summarise it.
+- **The answer is a normal message with `agentReplyToId`**, not a made-up "AI" user: no account that could log in, be assigned a task or be counted as a member. `senderId` holds the asker, because the column needs a user, but the API returns `sender: null`.
+- **"AI is thinking…" is worked out from the messages** (an `@agent` message with no reply yet, for up to 40 s), so it needs no extra event and appears for everyone in the room.
 
 ## UI pass
 

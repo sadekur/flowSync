@@ -58,12 +58,13 @@ Leaves room `project:{projectId}`. No membership check is needed, because leavin
 ### `message:send`
 
 ```ts
-socket.emit("message:send", { projectId, text }, (res) => …)
+socket.emit("message:send", { projectId, text, timeZone? }, (res) => …)
 // res: { ok: true, message: Message } | { ok: false, error: string }
 ```
 
 - `projectId`: the project's **id** (no slugs).
-- `text`: trimmed, then must be 1–2000 chars. Stored and sent back as plain text.
+- `text`: trimmed, then must be 1–2000 chars. Stored and sent back as plain text. With `@agent` in it, the AI answers in a separate `message:new` (see `agent.md`).
+- `timeZone`: the browser's IANA zone, used only for `@agent`. Default `"UTC"`.
 - The sender does **not** need to have joined the room. Workspace membership is re-checked against the database on **every** send, not just at join time. So a member removed from the workspace can't keep posting from a room they joined earlier.
 - On success the message is saved, broadcast as `message:new` to room `project:{projectId}` (the sender's own sockets included), and returned in the ack. Clients should dedupe by `_id`.
 - Rate limit: **20 sends per 10 s per user**, across all of that user's tabs. It's counted in Redis, and only for payloads that pass validation.

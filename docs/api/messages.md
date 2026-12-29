@@ -11,9 +11,10 @@ Message shape (identical in REST responses and the `message:new` socket event):
 {
   _id: string;
   project: string;                               // project id (UUID)
-  sender: { _id: string; name: string } | null;  // null only if the user no longer exists
+  sender: { _id: string; name: string } | null;  // null for the AI's messages, or if the user no longer exists
   text: string;                                  // 1–2000 chars, trimmed; plain text, never HTML
   createdAt: string;                             // ISO date
+  agentReplyTo?: { _id: string; name: string };  // only on the AI's messages: the "@agent" message, and who wrote it
 }
 ```
 

@@ -381,6 +381,15 @@
   - `npm test` passes 208/208
   - Checked against the real Gemini on a local project: seven requests, one in Bangla, gave the right proposals or a clear refusal, and left the tasks unchanged
   - Checked in a browser with made-up data: Approve and Cancel; the logged-in check is still to do (user)
+- [x] AI agent, step 2 additions (2026-12-29), asked for by the user before step 3
+  - Remembers the last 5 turns in the Ask AI box, with what became of its proposals; "Start over" clears them, and so does a reload
+  - Removes due dates (`PATCH` with `dueDate: null`), reads and proposes in other projects of the workspace, and deletes a task after a red confirmation, one per request
+  - A corrected proposal replaces the one still waiting, so the same task can't be approved twice
+- [x] AI agent, step 3 (2026-12-29): `@agent` in the project chat, reading only
+  - Backend: `agent/chat.ts`, started by `message:send`; migration `agent_replies` (`Message.agentReplyToId`), applied to the local database only
+  - Frontend: the AI's messages have their own mark and colour, and "AI is thinking…" shows while waiting
+  - `npm test` passes 224/224 and the production build works
+  - Checked against the real Gemini on a local project, in the box and in chat mode, with the tasks unchanged; and in a browser with made-up data. The logged-in check is still to do (user)
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
@@ -388,7 +397,6 @@
 ## Next Steps
 
 AI agent, one step at a time, each started by the user:
-- step 3: `@agent` in the project chat
 - step 4: memory / RAG with `pgvector`
 - later: evals, MCP
 

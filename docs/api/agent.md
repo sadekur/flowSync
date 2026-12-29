@@ -1,14 +1,15 @@
 # AI agent
 
-**Implemented** (step 1: reading; step 2: task changes that the user approves). Requires auth + workspace membership + `X-CSRF-Token`.
+**Implemented** (reading; task changes that the user approves; `@agent` in the project chat). Requires auth + workspace membership + `X-CSRF-Token`.
 
 ## `POST /api/workspaces/:workspaceId/projects/:projectId/ask`
 
-Asks the AI agent one question about the open project's tasks or the workspace's projects and members, or asks it to create or change a task in the open project. **This endpoint never changes a task**: it returns proposals, and the user approves each one. Each question stands alone: no earlier ones are remembered.
+Asks the AI agent one question about the open project's tasks or the workspace's projects and members, or asks it to create, change or delete a task in any project of the workspace. **This endpoint never changes a task**: it returns proposals, and the user approves each one. The server stores no conversation: the page sends the earlier turns along.
 
-Body: `{ "question": string, "timeZone"?: string }`
+Body: `{ "question": string, "history"?: Turn[], "timeZone"?: string }`
 
 - `question`: 1 to 500 characters.
+- `history`: the earlier turns the agent should remember, oldest first, at most 5. A turn is `{ "question": string, "answer": string, "outcome"?: string }`; `outcome` says what was proposed and what the user decided. Limits: 500, 4000 and 3000 characters.
 - `timeZone`: the browser's IANA zone (`"Asia/Dhaka"`), so "overdue" follows the asker's calendar day. Default `"UTC"`.
 
 **200**
@@ -27,17 +28,21 @@ Body: `{ "question": string, "timeZone"?: string }`
 
 ```json
 {
+  "action": "create",
+  "project": { "_id": "<project id>", "name": "foundation project" },
   "task": null,
   "input": { "title": "Fix login", "assignee": "<user id>", "dueDate": "2027-01-01", "status": "todo" },
   "names": { "<user id>": "gujoc" }
 }
 ```
 
-- `task`: the task to change, as it is now (same shape as in `tasks.md`), or `null` for a new one.
-- `input`: the body for the task route. For a change it holds only the fields that differ; `assignee: null` takes the task away from whoever has it.
+- `action`: `"create"`, `"change"` or `"delete"`.
+- `project`: where the task is or will be. Not always the project in the URL.
+- `task`: the task to change or delete, as it is now (same shape as in `tasks.md`), or `null` for a new one.
+- `input`: the body for the task route. For a change it holds only the fields that differ; `assignee: null` takes the task away from whoever has it, and `dueDate: null` removes the date. Empty for a delete.
 - `names`: names for the user ids in `task` and `input`.
 
-On **Approve** the browser sends `input` to `POST …/tasks` (new) or `PATCH …/tasks/:taskId` (change), as the user. Those routes do their usual checks, broadcast and notifications. On **Cancel** nothing is sent. Proposals aren't stored: they're gone after a reload or the next question.
+On **Approve** the browser sends `input` to `POST …/tasks` (new) or `PATCH …/tasks/:taskId` (change), or calls `DELETE …/tasks/:taskId`, as the user, under `project._id`. Those routes do their usual checks, broadcast and notifications. On **Cancel** nothing is sent. Proposals aren't stored: they're gone after a reload.
 
 - **400** invalid body
 - **403** not a member, or missing CSRF header
@@ -49,16 +54,26 @@ On **Approve** the browser sends `input` to `POST …/tasks` (new) or `PATCH …
 
 | Tool | Inputs (optional unless noted) | Returns |
 |---|---|---|
-| `list_tasks` | `status`, `overdueOnly`, `assignedToMeOnly` | `total`, and up to 100 `tasks` with title, description (first 300 characters), status, assignee name, `assignedToMe`, due date, `overdue` |
+| `list_tasks` | `project` (a name; default the open one), `status`, `overdueOnly`, `assignedToMeOnly` | `total`, and up to 100 `tasks` with title, description (first 300 characters), status, assignee name, `assignedToMe`, due date, `overdue` |
 | `list_projects` | none | `total`, and up to 100 `projects` of the workspace with name, description (first 300 characters), `isOpen`, and task counts: `todo`, `inProgress`, `done`, `overdue` |
 | `list_members` | none | `total`, and up to 100 `members` of the workspace with name, `isOwner`, `isAsker`, and unfinished tasks in the open project and in the whole workspace |
-| `propose_new_task` | `title` (required), `description`, `assignee` (a member's name, or "me"), `dueDate`, `status` | adds a proposal; tells the AI it is not saved |
-| `propose_task_change` | `task` (required, its current title), `newTitle`, `description`, `assignee`, `removeAssignee`, `dueDate`, `status` | the same |
+| `propose_new_task` | `title` (required), `description`, `assignee` (a member's name, or "me"), `dueDate`, `status`, `project` | adds a proposal; tells the AI it is not saved |
+| `propose_task_change` | `task` (required, its current title), `newTitle`, `description`, `assignee`, `removeAssignee`, `dueDate`, `removeDueDate`, `status`, `project` | the same |
+| `propose_task_delete` | `task` (required, its current title), `project` | the same; one per question |
 
-The proposing tools refuse a name or title that matches nobody, nothing or more than one, and a change that changes nothing. They can't delete a task or clear a due date.
+The proposing tools refuse a name or title that matches nobody, nothing or more than one, and a change that changes nothing.
 
-Tools take no workspace, project or user id. The server fixes all three from the checked request. Tasks of other projects are only counted, never listed.
+Tools take no workspace, project or user id. The server fixes all three from the checked request. A project is named, and looked up in that workspace only.
+
+## `@agent` in the project chat
+
+A chat message (`message:send`) that contains `@agent` as its own word is also sent to the agent. The answer arrives seconds later as a normal `message:new`, saved in the history, with `sender: null` and `agentReplyTo` (see `messages.md`).
+
+- It only gets the `list_*` tools: everyone reads the chat, so an approval there wouldn't say whose it is. For changes it points to the Ask AI box.
+- It remembers the last 5 `@agent` messages of the past hour in that project, with their answers. It never sees other chat messages.
+- The limits above are shared with the Ask AI box. Over a limit, or when Gemini fails, it says so in the chat.
+- No notification is sent for the answer.
 
 ## What is sent to Google
 
-The question, today's date and the week ahead, and what the tools return (task and project text, and member names). Never account emails, ids, chat messages or tokens. **On the free tier Google may use this content to improve its products**, so don't put anything confidential in tasks while using a free key.
+The question, the remembered turns, today's date and the week ahead, and what the tools return (task and project text, and member names). From the chat, only messages with `@agent`, with their writer's name. Never account emails, ids, other chat messages or tokens. **On the free tier Google may use this content to improve its products**, so don't put anything confidential in tasks while using a free key.
