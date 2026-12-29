@@ -111,10 +111,19 @@ export interface AgentAnswer {
 
 // Mirrors TaskProposal in backend/src/agent/proposals.ts.
 export interface TaskProposal {
-  /** The task to change, as it was when the agent looked; null for a new task. */
+  action: "create" | "change" | "delete";
+  /** Where the task is, or will be: not always the project that is open. */
+  project: { _id: string; name: string };
+  /** The task to change or delete, as it was when the agent looked; null for a new one. */
   task: Task | null;
-  /** The body for the task route. `assignee: null` means nobody. */
-  input: { title?: string; description?: string; status?: TaskStatus; assignee?: string | null; dueDate?: string };
+  /** The body for the task route; empty for a delete. `null` removes the person or the date. */
+  input: {
+    title?: string;
+    description?: string;
+    status?: TaskStatus;
+    assignee?: string | null;
+    dueDate?: string | null;
+  };
   /** Names for the user ids above. */
   names: Record<string, string>;
 }

@@ -4,11 +4,13 @@ import { prisma } from "../config/db";
 import { TaskStatus } from "../generated/prisma/enums";
 import { listProjects } from "../services/project.service";
 import { listTasks } from "../services/task.service";
+import { findProject, projectInput, toolInputError } from "./lookup";
 import {
   createInput,
+  deleteInput,
   proposeNewTask,
   proposeTaskChange,
-  toolInputError,
+  proposeTaskDelete,
   updateInput,
   type TaskProposal,
 } from "./proposals";
@@ -33,6 +35,7 @@ const MAX_MEMBERS = 100;
 const MAX_DESCRIPTION_LENGTH = 300;
 
 const listTasksInput = z.strictObject({
+  project: projectInput,
   status: z.enum(TaskStatus).optional().describe("Only tasks with this status."),
   overdueOnly: z.boolean().optional().describe("Only unfinished tasks whose due date has passed."),
   assignedToMeOnly: z.boolean().optional().describe("Only tasks assigned to the person asking."),
@@ -47,8 +50,8 @@ export const toolDefinitions: Interactions.Tool[] = [
     type: "function",
     name: "list_tasks",
     description:
-      "Lists the tasks in the current project, newest first: title, description, status, assignee, due date, " +
-      "and whether each is overdue. Call it for any question about the project's tasks or who is doing what. " +
+      "Lists the tasks in one project, newest first: title, description, status, assignee, due date, " +
+      "and whether each is overdue. Call it for any question about tasks or who is doing what, once per project. " +
       "Leave the filters out to get every task. `total` counts all matches, even when `tasks` is cut short.",
     parameters: z.toJSONSchema(listTasksInput),
   },
@@ -74,7 +77,7 @@ export const toolDefinitions: Interactions.Tool[] = [
     type: "function",
     name: "propose_new_task",
     description:
-      "Prepares one new task in the current project and shows it to the user, who approves or cancels it. " +
+      "Prepares one new task and shows it to the user, who approves or cancels it. " +
       "Call it when the user asks to create or add a task, once per task. It saves nothing by itself.",
     parameters: z.toJSONSchema(createInput),
   },
@@ -82,17 +85,27 @@ export const toolDefinitions: Interactions.Tool[] = [
     type: "function",
     name: "propose_task_change",
     description:
-      "Prepares a change to one existing task of the current project (title, description, status, assignee, due date) " +
+      "Prepares a change to one existing task (title, description, status, assignee, due date) " +
       "and shows it to the user, who approves or cancels it. Call it when the user asks to change, assign, finish or " +
       "rename a task, once per task, with only the fields to change. Call list_tasks first for the exact title. " +
-      "It can't delete a task or clear a due date. It saves nothing by itself.",
+      "It saves nothing by itself.",
     parameters: z.toJSONSchema(updateInput),
+  },
+  {
+    type: "function",
+    name: "propose_task_delete",
+    description:
+      "Prepares deleting one task for good and shows it to the user, who confirms or cancels it. Call it only when the " +
+      "user clearly asks to delete or remove that task itself, never because a task is done or old. One per request. " +
+      "Call list_tasks first for the exact title. It deletes nothing by itself.",
+    parameters: z.toJSONSchema(deleteInput),
   },
 ];
 
 async function runListTasks(rawInput: unknown, context: AgentContext): Promise<unknown> {
   const filters = listTasksInput.parse(rawInput);
-  const rows = await listTasks(context.projectId);
+  const projectId = filters.project ? (await findProject(filters.project, context)).id : context.projectId;
+  const rows = await listTasks(projectId);
 
   const matches = rows
     .map((task) => {
@@ -220,6 +233,8 @@ export async function runTool(
       return proposeNewTask(input, context, proposals);
     case "propose_task_change":
       return proposeTaskChange(input, context, proposals);
+    case "propose_task_delete":
+      return proposeTaskDelete(input, context, proposals);
     default:
       throw toolInputError(`Unknown tool: ${name}`);
   }

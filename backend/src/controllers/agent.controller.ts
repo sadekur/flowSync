@@ -12,7 +12,7 @@ const APP_LIMIT = 200;
 const APP_WINDOW_SECONDS = 24 * 60 * 60;
 
 export async function ask(req: Request, res: Response): Promise<void> {
-  const { question, timeZone } = askAgentSchema.parse(req.body);
+  const { question, history, timeZone } = askAgentSchema.parse(req.body);
   const userId = req.userId as string;
 
   if (await isRateLimited(`ratelimit:agent:${userId}`, USER_LIMIT, USER_WINDOW_SECONDS)) {
@@ -25,5 +25,5 @@ export async function ask(req: Request, res: Response): Promise<void> {
   // en-CA formats dates as YYYY-MM-DD.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
   const context = { workspaceId: req.workspace!.id, projectId: req.project!.id, userId, today };
-  res.status(200).json(await runAgent(question, context));
+  res.status(200).json(await runAgent(question, context, history));
 }

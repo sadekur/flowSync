@@ -17,8 +17,11 @@ export const createTaskSchema = z.object({ ...taskFields, status: statusSchema.d
 // Built from the fields, not `createTaskSchema.partial()`: in Zod 4 a
 // `.default()` still applies inside `.optional()`, so the partial would fill
 // in `status: "todo"` and a title-only PATCH would reset the task's status.
-// `assignee: null` takes the task away from whoever has it.
-export const updateTaskSchema = z.object({ ...taskFields, assignee: idSchema.nullable() }).partial();
+// `assignee: null` takes the task away from whoever has it; `dueDate: null`
+// removes the date (without nullable(), coerce would read null as 1970).
+export const updateTaskSchema = z
+  .object({ ...taskFields, assignee: idSchema.nullable(), dueDate: z.coerce.date().nullable() })
+  .partial();
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;

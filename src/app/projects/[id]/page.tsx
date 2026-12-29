@@ -90,7 +90,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           </section>
 
           <div className="flex min-w-0 flex-col gap-8">
-            <AskAgent workspaceId={workspaceId} projectId={project._id} />
+            <AskAgent key={project._id} workspaceId={workspaceId} projectId={project._id} />
             <ChatPanel
               workspaceId={workspaceId}
               projectId={project._id}

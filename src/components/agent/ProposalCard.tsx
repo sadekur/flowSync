@@ -4,7 +4,7 @@ import { useState } from "react";
 import { STATUS_LABELS } from "@/components/tasks/TaskStatusSelect";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { useAppDispatch } from "@/store/hooks";
-import { taskUpserted } from "@/store/tasksSlice";
+import { taskRemoved, taskUpserted } from "@/store/tasksSlice";
 import type { Task, TaskProposal } from "@/types/api";
 
 // With the weekday, so a wrong "Friday" is easy to spot before approving.
@@ -35,70 +35,133 @@ const FIELDS: [keyof Values, string][] = [
   ["status", "Status"],
 ];
 
+export type Decision = "done" | "cancelled";
+
+const DECISION_TEXT = { done: "approved and saved", cancelled: "cancelled by the user", waiting: "not approved yet" };
+
+/** One line for the agent's memory: what it proposed and what the user decided. */
+export function summarizeProposal({ action, project, task, input, names }: TaskProposal, decision?: Decision): string {
+  const what = {
+    create: `New task "${input.title}"`,
+    change: `Change to "${task?.title}"`,
+    delete: `Delete of "${task?.title}"`,
+  }[action];
+  const values = FIELDS.filter(([field]) => input[field] !== undefined && !(action === "create" && field === "title"))
+    .map(([field, label]) => `${label}: ${describe(field, input, names).slice(0, 200)}`)
+    .join(", ");
+  return `${what} in project "${project.name}"${values && ` (${values})`}: ${DECISION_TEXT[decision ?? "waiting"]}.`;
+}
+
 /**
- * A task the agent prepared. It shows everything that will be saved, from the
- * data itself and not the agent's words. Approve sends it to the normal task
- * route, as the user.
+ * Something the agent prepared: a new task, a change or a delete. The card shows
+ * everything that will happen, from the data itself and not the agent's words.
+ * Approving sends it to the normal task route, as the user.
  */
 export function ProposalCard({
   workspaceId,
-  projectId,
-  proposal: { task, input, names },
+  openProjectId,
+  proposal,
+  onDecision,
 }: {
   workspaceId: string;
-  projectId: string;
+  openProjectId: string;
   proposal: TaskProposal;
+  onDecision: (decision: Decision) => void;
 }) {
+  const { action, project, task, input, names } = proposal;
   const dispatch = useAppDispatch();
-  const [state, setState] = useState<"waiting" | "saving" | "saved" | "cancelled">("waiting");
+  const [state, setState] = useState<"waiting" | "saving" | Decision>("waiting");
   const [error, setError] = useState<string | null>(null);
+  const deleting = action === "delete";
+
+  async function send(): Promise<void> {
+    const tasksPath = `/api/workspaces/${workspaceId}/projects/${project._id}/tasks`;
+    // The store ignores tasks of a project that isn't open, and the matching
+    // broadcast is deduped by _id.
+    if (task && deleting) {
+      await apiFetch(`${tasksPath}/${task._id}`, { method: "DELETE" });
+      dispatch(taskRemoved({ projectId: project._id, taskId: task._id }));
+      return;
+    }
+    const saved = await apiFetch<{ task: Task }>(task ? `${tasksPath}/${task._id}` : tasksPath, {
+      method: task ? "PATCH" : "POST",
+      body: JSON.stringify(input),
+    });
+    dispatch(taskUpserted({ projectId: project._id, task: saved.task }));
+  }
+
+  function decide(decision: Decision): void {
+    setState(decision);
+    onDecision(decision);
+  }
 
   async function approve(): Promise<void> {
     setState("saving");
     setError(null);
-    const tasksPath = `/api/workspaces/${workspaceId}/projects/${projectId}/tasks`;
     try {
-      const saved = await apiFetch<{ task: Task }>(task ? `${tasksPath}/${task._id}` : tasksPath, {
-        method: task ? "PATCH" : "POST",
-        body: JSON.stringify(input),
-      });
-      // The matching broadcast is deduped by _id in the reducer.
-      dispatch(taskUpserted({ projectId, task: saved.task }));
-      setState("saved");
+      await send();
+      decide("done");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't save this. Try again.");
       setState("waiting");
     }
   }
 
+  const heading = { create: "New task", change: `Change “${task?.title}”`, delete: `Delete “${task?.title}”?` }[action];
+  // A delete shows the task as it is.
+  const shown: Values = deleting && task ? task : input;
+  const fields = FIELDS.filter(([field]) => shown[field] !== undefined && !(deleting && field === "title"));
+
   return (
-    <div role="group" aria-label={task ? `Change to ${task.title}` : `New task ${input.title}`} className="panel mt-2 px-4 py-3 text-sm">
-      <p className="font-medium break-words">{task ? `Change “${task.title}”` : "New task"}</p>
+    <div
+      role="group"
+      aria-label={action === "create" ? `New task ${input.title}` : heading}
+      className={`panel px-4 py-3 text-sm ${deleting ? "border-red-400 dark:border-red-700" : ""}`}
+    >
+      <p className="font-medium break-words">{heading}</p>
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
-        {FIELDS.filter(([field]) => input[field] !== undefined).map(([field, label]) => (
+        {project._id !== openProjectId && (
+          <>
+            <dt className="text-muted">Project</dt>
+            <dd className="font-medium break-words">{project.name}</dd>
+          </>
+        )}
+        {fields.map(([field, label]) => (
           <div key={field} className="contents">
             <dt className="text-muted">{label}</dt>
             <dd className="break-words whitespace-pre-wrap">
-              {task && (
+              {action === "change" && task && (
                 <>
                   <del className="text-muted">{describe(field, task, names)}</del>{" "}
                 </>
               )}
-              {describe(field, input, names)}
+              {describe(field, shown, names)}
             </dd>
           </div>
         ))}
       </dl>
-      {state === "saved" && (
-        <p className="mt-3 text-green-700 dark:text-green-400">{task ? "Change saved." : "Task created."}</p>
+      {deleting && state !== "done" && state !== "cancelled" && (
+        <p className="mt-2 text-red-700 dark:text-red-400">This can’t be undone.</p>
       )}
-      {state === "cancelled" && <p className="mt-3 text-muted">Cancelled. Nothing was saved.</p>}
+      {state === "done" && (
+        <p className="mt-3 text-green-700 dark:text-green-400">
+          {{ create: "Task created.", change: "Change saved.", delete: "Task deleted." }[action]}
+        </p>
+      )}
+      {state === "cancelled" && (
+        <p className="mt-3 text-muted">Cancelled. Nothing was {deleting ? "deleted" : "saved"}.</p>
+      )}
       {(state === "waiting" || state === "saving") && (
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={approve} disabled={state === "saving"} className="btn-primary py-1.5">
-            {state === "saving" ? "Saving…" : "Approve"}
+          <button
+            type="button"
+            onClick={approve}
+            disabled={state === "saving"}
+            className={`btn-primary py-1.5 ${deleting ? "border-red-700 bg-red-700 text-white" : ""}`}
+          >
+            {deleting ? (state === "saving" ? "Deleting…" : "Delete") : state === "saving" ? "Saving…" : "Approve"}
           </button>
-          <button type="button" onClick={() => setState("cancelled")} disabled={state === "saving"} className="btn py-1.5">
+          <button type="button" onClick={() => decide("cancelled")} disabled={state === "saving"} className="btn py-1.5">
             Cancel
           </button>
         </div>
