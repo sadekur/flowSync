@@ -114,8 +114,70 @@ describe("POST …/ask", () => {
     expect(titles(2)).toEqual(["No date"]);
   });
 
-  it("can't be steered to another project or an unknown tool", async () => {
+  it("lists the workspace's projects with task counts, and nothing from other workspaces", async () => {
     const f = await createFixture(server.url);
+    await addTasks(f);
+    const projects = f.projectPath.slice(0, f.projectPath.lastIndexOf("/"));
+    expect((await f.owner.client.post(projects, { name: "Empty one" })).status).toBe(201);
+    const other = await f.outsider.client.post("/api/workspaces", { name: "Elsewhere" });
+    expect(other.status).toBe(201);
+    replies = [calls({}, "list_projects"), says("ok")];
+
+    await f.member.client.post(`${f.projectPath}/ask`, { question: "Which projects do we have?" });
+
+    expect(resultData(1)).toEqual({
+      total: 2,
+      projects: [
+        { name: "Empty one", description: null, isOpen: false, tasks: { todo: 0, inProgress: 0, done: 0, overdue: 0 } },
+        expect.objectContaining({ isOpen: true, tasks: { todo: 3, inProgress: 0, done: 1, overdue: 1 } }),
+      ],
+    });
+  });
+
+  it("lists the members with their unfinished tasks, here and in the whole workspace", async () => {
+    const f = await createFixture(server.url);
+    await addTasks(f);
+    const projects = f.projectPath.slice(0, f.projectPath.lastIndexOf("/"));
+    const second = await f.owner.client.post(projects, { name: "Second" });
+    const secondTasks = `${projects}/${second.body.project._id}/tasks`;
+    for (const status of ["in_progress", "done"]) {
+      const task = { title: "Elsewhere", assignee: f.member.id, status };
+      expect((await f.owner.client.post(secondTasks, task)).status).toBe(201);
+    }
+    replies = [calls({}, "list_members"), says("ok")];
+
+    await f.member.client.post(`${f.projectPath}/ask`, { question: "Who is busy?" });
+
+    expect(resultData(1)).toEqual({
+      total: 2,
+      members: [
+        {
+          name: "Owner",
+          isOwner: true,
+          isAsker: false,
+          unfinishedTasksInOpenProject: 1,
+          unfinishedTasksInWorkspace: 1,
+        },
+        {
+          name: "Member",
+          isOwner: false,
+          isAsker: true,
+          unfinishedTasksInOpenProject: 1,
+          unfinishedTasksInWorkspace: 2,
+        },
+      ],
+    });
+    expect(JSON.stringify(requests)).not.toContain("@example.com");
+  });
+
+  it("can't be steered to another project or workspace, or an unknown tool", async () => {
+    const f = await createFixture(server.url);
+    for (const tool of ["list_projects", "list_members"]) {
+      replies = [calls({ workspaceId: "other" }, tool), says("Sorry.")];
+      await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
+      expect(toolResult(1).is_error).toBe(true);
+      requests = [];
+    }
     replies = [calls({ projectId: "other" }), calls({}, "delete_task"), says("Sorry.")];
 
     const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
@@ -137,7 +199,7 @@ describe("POST …/ask", () => {
     const slow = { ...says("too late"), delayMs: 2_000 };
     replies = [slow, slow];
     const started = Date.now();
-    await expect(runAgent("?", { projectId: "p", userId: "u", today: day(0) }, 300)).rejects.toThrow(/too long/);
+    await expect(runAgent("?", { workspaceId: "w", projectId: "p", userId: "u", today: day(0) }, 300)).rejects.toThrow(/too long/);
     expect(Date.now() - started).toBeLessThan(1_000);
     expect(requests).toHaveLength(1);
   });

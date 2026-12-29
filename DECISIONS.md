@@ -264,7 +264,8 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 ## AI agent, step 1: read-only
 
 - **A handwritten loop on the Gemini Interactions API** (`backend/src/agent/loop.ts`), not LangChain or a hosted agent. Learning how the loop works is the goal, and step 2 (approval before an action) needs control over it anyway.
-- **The server decides what the agent may see, not the prompt.** The route runs the normal membership checks first, and tools get the project and user from that request. The model can't name another project, because no tool accepts one. Task text can contain instructions aimed at the AI; with read-only tools limited to one project, the worst result is a wrong answer.
+- **The server decides what the agent may see, not the prompt.** The route runs the normal membership checks first, and tools get the workspace, project and user from that request. The model can't name another one, because no tool accepts an id. Task text can contain instructions aimed at the AI; with read-only tools limited to one workspace, the worst result is a wrong answer.
+- **`list_projects` and `list_members` return counts, worked out in the database** (2026-12-29). With only `list_tasks`, most answers were the same task list. The model compares ready numbers instead of counting, and "who has no work?" needs one tool call.
 - **Code works out "overdue"**, not the model. Due dates are whole days stored as midnight UTC, compared with the asker's own calendar day.
 - **Use is capped:** 20 questions an hour per person, 200 a day for the whole app (sign-up is open, so a per-person limit alone isn't enough), 5 turns and 30 s per question.
 - **`GEMINI_API_KEY` is optional.** Without it this feature answers 503 and the rest of the app works.

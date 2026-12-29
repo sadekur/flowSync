@@ -24,5 +24,6 @@ export async function ask(req: Request, res: Response): Promise<void> {
 
   // en-CA formats dates as YYYY-MM-DD.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
-  res.status(200).json(await runAgent(question, { projectId: req.project!.id, userId, today }));
+  const context = { workspaceId: req.workspace!.id, projectId: req.project!.id, userId, today };
+  res.status(200).json(await runAgent(question, context));
 }
