@@ -47,7 +47,7 @@ export function VerifyEmailForm() {
     return (
       <div className="flex max-w-sm flex-col items-center gap-4 text-center text-sm">
         <p role="status">Your email is verified. Thanks!</p>
-        <Link href="/dashboard" className="rounded-md bg-foreground px-4 py-2 font-medium text-background">
+        <Link href="/dashboard" className="btn-primary">
           Continue to FlowSync
         </Link>
       </div>

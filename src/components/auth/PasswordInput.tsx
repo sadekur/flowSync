@@ -25,7 +25,7 @@ export function PasswordInput({ className = "", ...props }: PasswordInputProps) 
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
         aria-controls={props.id}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-[-2px] dark:text-zinc-400 dark:hover:text-zinc-100"
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
       >
         <svg
           aria-hidden="true"

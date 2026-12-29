@@ -70,7 +70,7 @@ export function NotificationBell() {
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="relative rounded-md border border-black/10 p-1.5 text-zinc-600 hover:bg-black/5 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/5"
+        className="relative btn p-1.5 text-muted"
       >
         <svg
           viewBox="0 0 24 24"

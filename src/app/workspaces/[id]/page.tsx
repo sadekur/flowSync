@@ -38,7 +38,7 @@ export default async function WorkspaceMembersPage({ params }: PageProps<"/works
       <AppHeader user={user} />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10">
         <div className="flex flex-col gap-1">
-          <Link href="/dashboard" className="text-sm text-zinc-600 underline underline-offset-2 dark:text-zinc-400">
+          <Link href="/dashboard" className="text-sm text-muted underline underline-offset-2">
             ← Dashboard
           </Link>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>

@@ -198,7 +198,7 @@ export function ChatPanel({
               type="button"
               onClick={loadOlder}
               disabled={loadingOlder}
-              className="text-xs text-zinc-600 underline disabled:opacity-50 dark:text-zinc-400"
+              className="text-xs text-muted underline disabled:opacity-50"
             >
               {loadingOlder ? "Loading…" : "Load older messages"}
             </button>
