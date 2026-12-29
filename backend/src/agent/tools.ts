@@ -4,10 +4,19 @@ import { prisma } from "../config/db";
 import { TaskStatus } from "../generated/prisma/enums";
 import { listProjects } from "../services/project.service";
 import { listTasks } from "../services/task.service";
+import {
+  createInput,
+  proposeNewTask,
+  proposeTaskChange,
+  toolInputError,
+  updateInput,
+  type TaskProposal,
+} from "./proposals";
 
 // What the agent can do. Gemini never touches the database: it asks for a tool
-// by name, and runTool() below decides what really happens. Every tool here
-// only reads.
+// by name, and runTool() below decides what really happens. The list_*
+// tools read; the propose_* tools only prepare something for the user to approve
+// (proposals.ts). None of them writes.
 
 /** Set by the server from the checked request, never by Gemini. */
 export interface AgentContext {
@@ -60,6 +69,24 @@ export const toolDefinitions: Interactions.Tool[] = [
       "(`isAsker`), and how many unfinished tasks they have, in the open project and in the whole workspace. " +
       "Call it for questions about who is on the team, who is busy or who has no work.",
     parameters: z.toJSONSchema(noInput),
+  },
+  {
+    type: "function",
+    name: "propose_new_task",
+    description:
+      "Prepares one new task in the current project and shows it to the user, who approves or cancels it. " +
+      "Call it when the user asks to create or add a task, once per task. It saves nothing by itself.",
+    parameters: z.toJSONSchema(createInput),
+  },
+  {
+    type: "function",
+    name: "propose_task_change",
+    description:
+      "Prepares a change to one existing task of the current project (title, description, status, assignee, due date) " +
+      "and shows it to the user, who approves or cancels it. Call it when the user asks to change, assign, finish or " +
+      "rename a task, once per task, with only the fields to change. Call list_tasks first for the exact title. " +
+      "It can't delete a task or clear a due date. It saves nothing by itself.",
+    parameters: z.toJSONSchema(updateInput),
   },
 ];
 
@@ -172,8 +199,16 @@ async function runListMembers(rawInput: unknown, context: AgentContext): Promise
   };
 }
 
-/** Runs one tool Gemini asked for and returns its result as text. Throws a ZodError on bad input. */
-export async function runTool(name: string, input: unknown, context: AgentContext): Promise<string> {
+/**
+ * Runs one tool Gemini asked for and returns its result as text. Throws a
+ * ZodError on bad input. The propose_* tools add to `proposals`.
+ */
+export async function runTool(
+  name: string,
+  input: unknown,
+  context: AgentContext,
+  proposals: TaskProposal[],
+): Promise<string> {
   switch (name) {
     case "list_tasks":
       return JSON.stringify(await runListTasks(input, context));
@@ -181,7 +216,11 @@ export async function runTool(name: string, input: unknown, context: AgentContex
       return JSON.stringify(await runListProjects(input, context));
     case "list_members":
       return JSON.stringify(await runListMembers(input, context));
+    case "propose_new_task":
+      return proposeNewTask(input, context, proposals);
+    case "propose_task_change":
+      return proposeTaskChange(input, context, proposals);
     default:
-      throw new z.ZodError([{ code: "custom", path: [], message: `Unknown tool: ${name}`, input }]);
+      throw toolInputError(`Unknown tool: ${name}`);
   }
 }

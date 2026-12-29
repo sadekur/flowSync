@@ -16,7 +16,7 @@ beforeEach(() => {
 
 async function ask(question: string) {
   render(<AskAgent workspaceId={WORKSPACE_ID} projectId={PROJECT_ID} />);
-  await userEvent.type(screen.getByLabelText("Question about this project"), question);
+  await userEvent.type(screen.getByLabelText("Question or request about this project"), question);
   await userEvent.click(screen.getByRole("button", { name: "Ask" }));
 }
 
@@ -24,6 +24,7 @@ it("shows the answer and the tools behind it", async () => {
   vi.mocked(apiFetch).mockResolvedValue({
     answer: "Nothing is overdue.",
     steps: [{ tool: "list_tasks", input: { overdueOnly: true, status: "todo" } }],
+    proposals: [],
   });
   await ask("What's overdue?");
 

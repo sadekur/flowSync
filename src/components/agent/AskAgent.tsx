@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { apiFetch, ApiError } from "@/lib/client-api";
+import { ProposalCard } from "./ProposalCard";
 import type { AgentAnswer } from "@/types/api";
 
 function errorMessage(err: unknown): string {
@@ -12,14 +13,17 @@ function errorMessage(err: unknown): string {
 
 /** `list_tasks (overdueOnly)`: the tool that ran, with the filters it used. */
 function describeStep({ tool, input }: AgentAnswer["steps"][number]): string {
+  // A proposal's details are on its own card.
+  if (tool.startsWith("propose_")) return tool;
   const filters = Object.entries(input)
     .filter(([, value]) => value !== false)
     .map(([key, value]) => (value === true ? key : `${key}: ${String(value)}`));
   return filters.length > 0 ? `${tool} (${filters.join(", ")})` : tool;
 }
 
-// Asks the read-only agent one question about this project. Each question
-// stands alone: earlier ones aren't sent along.
+// Asks the agent one question about this project, or for a task to be created or
+// changed, which it can only propose. Each question stands alone: earlier ones
+// aren't sent along.
 export function AskAgent({ workspaceId, projectId }: { workspaceId: string; projectId: string }) {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AgentAnswer | null>(null);
@@ -53,8 +57,8 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          aria-label="Question about this project"
-          placeholder="What's overdue in this project?"
+          aria-label="Question or request about this project"
+          placeholder="What's overdue? Or: create a task…"
           maxLength={500}
           required
           className="min-w-0 flex-1 field"
@@ -79,6 +83,9 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
             )}
           </div>
         )}
+        {result?.proposals.map((proposal, index) => (
+          <ProposalCard key={index} workspaceId={workspaceId} projectId={projectId} proposal={proposal} />
+        ))}
       </div>
     </section>
   );

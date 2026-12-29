@@ -78,9 +78,10 @@ describe("POST …/ask", () => {
     expect(res.body).toEqual({
       answer: "One task is overdue: Late.",
       steps: [{ tool: "list_tasks", input: { overdueOnly: true } }],
+      proposals: [],
     });
     expect(requests).toHaveLength(2);
-    expect(requests[0].input[0].content[0].text).toContain(`Today is ${day(0)}.`);
+    expect(requests[0].input[0].content[0].text).toMatch(new RegExp(`^Today is \\w+day ${day(0)}\\. Coming days: \\w+day ${day(1)}, `));
     expect(requests[0].store).toBe(false);
     // The reply is replayed unedited, "thought" step included.
     expect(requests[1].input.slice(1, 3)).toEqual((calls({ overdueOnly: true }).body as any).steps);
@@ -186,6 +187,73 @@ describe("POST …/ask", () => {
     expect(toolResult(1).is_error).toBe(true);
     expect(toolResult(2).is_error).toBe(true);
     expect(toolResult(2).result[0].text).toContain("Unknown tool");
+  });
+
+  it("proposes a new task without saving it, and the task route accepts the proposal", async () => {
+    const f = await createFixture(server.url);
+    const wanted = { title: "Fix login", assignee: "mEMBER", dueDate: day(3) };
+    replies = [calls(wanted, "propose_new_task"), says("Please approve it.")];
+
+    const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "Create a task" });
+
+    const input = { title: "Fix login", assignee: f.member.id, dueDate: day(3), status: "todo" };
+    expect(res.body.proposals).toEqual([{ task: null, input, names: { [f.member.id]: "Member" } }]);
+    expect(toolResult(1).result[0].text).toContain("NOT saved");
+    // Ids go to the browser, never to Gemini.
+    expect(JSON.stringify(requests)).not.toContain(f.member.id);
+    const tasks = async () => (await f.owner.client.get(`${f.projectPath}/tasks`)).body.tasks;
+    expect(await tasks()).toEqual([]);
+
+    expect((await f.owner.client.post(`${f.projectPath}/tasks`, res.body.proposals[0].input)).status).toBe(201);
+    expect(await tasks()).toEqual([expect.objectContaining({ title: "Fix login", assignee: f.member.id })]);
+  });
+
+  it("proposes only what changes on an existing task, without saving it", async () => {
+    const f = await createFixture(server.url);
+    await addTasks(f);
+    replies = [
+      calls({ task: "late", status: "done", dueDate: day(-3), removeAssignee: true }, "propose_task_change"),
+      calls({ task: "No date", assignee: "me" }, "propose_task_change"),
+      says("Please approve them."),
+    ];
+
+    const res = await f.member.client.post(`${f.projectPath}/ask`, { question: "Change them" });
+
+    const [first, second] = res.body.proposals;
+    expect(first).toMatchObject({ task: { title: "Late", status: "todo" }, names: { [f.member.id]: "Member" } });
+    expect(first.input).toEqual({ status: "done", assignee: null });
+    expect(second.input).toEqual({ assignee: f.member.id });
+    const path = `${f.projectPath}/tasks/${first.task._id}`;
+    expect((await f.member.client.get(path)).body.task).toEqual(first.task);
+
+    const saved = await f.member.client.patch(path, first.input);
+    expect(saved.status).toBe(200);
+    expect(saved.body.task).toMatchObject({ status: "done" });
+    expect(saved.body.task.assignee).toBeUndefined();
+  });
+
+  it("refuses a proposal for an unknown or ambiguous person or task, or one that changes nothing", async () => {
+    const f = await createFixture(server.url);
+    await addTasks(f);
+    for (let i = 0; i < 2; i++) await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Twin" });
+    const bad: [string, unknown, RegExp][] = [
+      ["propose_new_task", { title: "x", assignee: "Outsider" }, /No member is called/],
+      ["propose_new_task", { title: "x", dueDate: "Friday" }, /dueDate/],
+      ["propose_new_task", { title: " " }, /title/],
+      ["propose_new_task", { title: "x", projectId: "other" }, /projectId/],
+      ["propose_task_change", { task: "Nope", status: "done" }, /No task in this project/],
+      ["propose_task_change", { task: "Twin", status: "done" }, /2 tasks have that title/],
+      ["propose_task_change", { task: "Late", status: "todo" }, /Nothing to change/],
+      ["propose_task_change", { task: "Late", assignee: "me", removeAssignee: true }, /not both/],
+    ];
+    for (const [tool, input, message] of bad) {
+      requests = [];
+      replies = [calls(input, tool), says("Sorry.")];
+      const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "?" });
+      expect(res.body.proposals).toEqual([]);
+      expect(toolResult(1).is_error).toBe(true);
+      expect(toolResult(1).result[0].text).toMatch(message);
+    }
   });
 
   it("stops after five turns", async () => {

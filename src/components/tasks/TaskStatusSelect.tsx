@@ -4,7 +4,7 @@ import type { ChangeEvent } from "react";
 import { useTaskUpdate, type TaskRef } from "./useTaskUpdate";
 import type { TaskStatus } from "@/types/api";
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
+export const STATUS_LABELS: Record<TaskStatus, string> = {
   todo: "To do",
   in_progress: "In progress",
   done: "Done",

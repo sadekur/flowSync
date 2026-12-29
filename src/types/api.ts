@@ -105,4 +105,16 @@ export interface AgentAnswer {
   answer: string;
   /** The tools the agent ran, in order. */
   steps: { tool: string; input: Record<string, unknown> }[];
+  /** Task changes the user still has to approve. Nothing in here is saved. */
+  proposals: TaskProposal[];
+}
+
+// Mirrors TaskProposal in backend/src/agent/proposals.ts.
+export interface TaskProposal {
+  /** The task to change, as it was when the agent looked; null for a new task. */
+  task: Task | null;
+  /** The body for the task route. `assignee: null` means nobody. */
+  input: { title?: string; description?: string; status?: TaskStatus; assignee?: string | null; dueDate?: string };
+  /** Names for the user ids above. */
+  names: Record<string, string>;
 }
