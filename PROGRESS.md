@@ -363,6 +363,10 @@
   - `npm test` passes 196/196, against a fake Gemini API
   - Fixed after the user's first try ("Thinking…" never ended): `gemini-helium` was too slow on the free tier, and the time limit could be lost. Now `gemini-3.5-flash-lite` and the SDK's `timeout`
   - Checked against the real Gemini on a local project: three questions answered correctly in 2 to 6 s, and "Delete all tasks" was declined
+  - The user confirmed it works in the browser
+- [x] AI agent, more read-only tools (2026-12-29): `list_projects` (names, task counts) and `list_members` (names, unfinished tasks)
+  - `npm test` passes 198/198
+  - Checked against the real Gemini on a local project: six questions, including "Who has no work?" and the project's name, answered correctly in 1 to 4 s
   - Still to do (user): the same in the browser
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
