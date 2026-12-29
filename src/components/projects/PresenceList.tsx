@@ -1,5 +1,6 @@
 "use client";
 
+import { Avatar } from "@/components/ui/Avatar";
 import { useAppSelector } from "@/store/hooks";
 import type { User } from "@/types/api";
 
@@ -24,15 +25,15 @@ export function PresenceList({
   const onlineOthers = members.filter((member) => member._id !== currentUserId && onlineUserIds.includes(member._id));
 
   return (
-    <section className="flex flex-col gap-1.5">
-      <h2 className="text-lg font-semibold">Online now</h2>
+    <section className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <h2 className="font-medium">Online now</h2>
       {onlineOthers.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">No one else is viewing this project right now.</p>
+        <p className="text-muted">No one else is viewing this project right now.</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-wrap gap-x-3 gap-y-1">
           {onlineOthers.map((member) => (
-            <li key={member._id} className="flex items-center gap-2 text-sm">
-              <span className="h-2 w-2 rounded-full bg-green-500" />
+            <li key={member._id} className="flex items-center gap-1.5">
+              <Avatar id={member._id} name={member.name} />
               {member.name}
             </li>
           ))}

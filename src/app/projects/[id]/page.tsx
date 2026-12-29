@@ -50,16 +50,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     <div className="flex flex-1 flex-col">
       <StoreHydrator user={user} />
       <AppHeader user={user} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6">
         <div>
-          <nav className="mb-2 flex items-center justify-between gap-4 text-sm text-zinc-600 dark:text-zinc-400">
+          <nav className="mb-2 flex items-center justify-between gap-4 text-sm text-muted">
             <Link href="/dashboard" className="underline underline-offset-2 hover:text-foreground">
               ← {workspace.name}
             </Link>
             {/* Members and invites live on the workspace's page. */}
             <Link
               href={`/workspaces/${workspace.slug}`}
-              className="rounded-md border border-black/10 px-3 py-1.5 text-foreground hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+              className="btn py-1.5 text-foreground"
             >
               {(typeof workspace.owner === "string" ? workspace.owner : workspace.owner._id) === user._id
                 ? `Members & invites (${members.length})`
@@ -67,33 +67,40 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             </Link>
           </nav>
           <div className="flex items-center justify-between gap-4">
-            <h1 className="text-xl font-semibold">{project.name}</h1>
+            <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">{project.name}</h1>
             {/* Canonical _id, not the URL slug — the socket room is keyed by id. */}
             <ProjectLiveStatus projectId={project._id} />
           </div>
           {project.description && (
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{project.description}</p>
+            <p className="mt-1 text-sm text-muted">{project.description}</p>
           )}
+          {/* Fixed height: the list only appears once the live connection is up. */}
+          <div className="mt-3 min-h-5">
+            <PresenceList projectId={project._id} members={members} currentUserId={user._id} />
+          </div>
         </div>
 
-        <PresenceList projectId={project._id} members={members} currentUserId={user._id} />
+        {/* Canonical _id, not the URL slug: the store and socket events are
+            keyed by id (see DECISIONS.md). */}
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <section className="flex min-w-0 flex-col gap-4">
+            <h2 className="text-lg font-semibold">Tasks</h2>
+            <CreateTaskForm workspaceId={workspaceId} projectId={project._id} members={members} />
+            <TaskList workspaceId={workspaceId} projectId={project._id} members={members} initialTasks={tasks} />
+          </section>
 
-        {/* Canonical _id, not the URL slug — the store and socket events are
-            keyed by id (see DECISIONS.md), matching ProjectLiveStatus below. */}
-        <CreateTaskForm workspaceId={workspaceId} projectId={project._id} members={members} />
-
-        <TaskList workspaceId={workspaceId} projectId={project._id} initialTasks={tasks} />
-
-        <AskAgent workspaceId={workspaceId} projectId={project._id} />
-
-        <ChatPanel
-          workspaceId={workspaceId}
-          projectId={project._id}
-          currentUserId={user._id}
-          members={members}
-          initialMessages={messagePage.messages}
-          initialHasOlder={messagePage.hasMore}
-        />
+          <div className="flex min-w-0 flex-col gap-8">
+            <AskAgent workspaceId={workspaceId} projectId={project._id} />
+            <ChatPanel
+              workspaceId={workspaceId}
+              projectId={project._id}
+              currentUserId={user._id}
+              members={members}
+              initialMessages={messagePage.messages}
+              initialHasOlder={messagePage.hasMore}
+            />
+          </div>
+        </div>
       </main>
     </div>
   );

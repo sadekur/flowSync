@@ -30,7 +30,7 @@ export function ProjectLiveStatus({ projectId }: { projectId: string }) {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"
+      className="inline-flex items-center gap-1.5 text-xs text-muted"
       title={!live && error ? error : undefined}
     >
       <span className={`h-2 w-2 rounded-full ${live ? "bg-green-500" : status === "error" ? "bg-red-500" : "bg-amber-500"}`} />

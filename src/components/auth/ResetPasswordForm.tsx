@@ -70,9 +70,9 @@ export function ResetPasswordForm() {
           minLength={MIN_PASSWORD_LENGTH}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 text-sm dark:border-white/15 dark:bg-transparent"
+          className="field"
         />
-        <p className="text-xs text-zinc-500">At least {MIN_PASSWORD_LENGTH} characters.</p>
+        <p className="text-xs text-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="confirm" className="text-sm font-medium">
@@ -85,7 +85,7 @@ export function ResetPasswordForm() {
           required
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 text-sm dark:border-white/15 dark:bg-transparent"
+          className="field"
         />
       </div>
       {error && (
@@ -104,7 +104,7 @@ export function ResetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className="btn-primary"
       >
         {pending ? "Saving…" : "Set new password"}
       </button>

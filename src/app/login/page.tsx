@@ -17,12 +17,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       )}
       <LoginForm />
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         <Link href="/forgot-password" className="font-medium underline">
           Forgot your password?
         </Link>
       </p>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         Need an account?{" "}
         <Link href="/register" className="font-medium underline">
           Register

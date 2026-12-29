@@ -31,7 +31,7 @@ export function LogoutButton() {
     <button
       onClick={handleLogout}
       disabled={pending}
-      className="rounded-md border border-black/10 px-3 py-1.5 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
+      className="btn py-1.5"
     >
       Log out
     </button>

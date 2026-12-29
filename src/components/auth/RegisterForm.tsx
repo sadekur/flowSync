@@ -68,7 +68,7 @@ export function RegisterForm({ invite, onRegistered }: RegisterFormProps = {}) {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 text-sm dark:border-white/15 dark:bg-transparent"
+          className="field"
         />
       </div>
       <div className="flex flex-col gap-1.5">
@@ -84,7 +84,7 @@ export function RegisterForm({ invite, onRegistered }: RegisterFormProps = {}) {
           readOnly={invite !== undefined}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 text-sm read-only:bg-black/5 dark:border-white/15 dark:bg-transparent dark:read-only:bg-white/5"
+          className="field read-only:bg-background"
         />
       </div>
       <div className="flex flex-col gap-1.5">
@@ -99,14 +99,14 @@ export function RegisterForm({ invite, onRegistered }: RegisterFormProps = {}) {
           minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 text-sm dark:border-white/15 dark:bg-transparent"
+          className="field"
         />
       </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className="btn-primary"
       >
         {pending ? "Creating account…" : "Create account"}
       </button>

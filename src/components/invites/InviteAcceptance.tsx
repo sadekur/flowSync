@@ -88,7 +88,7 @@ export function InviteAcceptance({ user: initialUser }: { user: User | null }) {
   }
 
   if (lookup.status === "loading") {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">Loading your invite…</p>;
+    return <p className="text-sm text-muted">Loading your invite…</p>;
   }
 
   if (lookup.status === "error") {
@@ -120,7 +120,7 @@ export function InviteAcceptance({ user: initialUser }: { user: User | null }) {
             type="button"
             onClick={accept}
             disabled={joining}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+            className="btn-primary"
           >
             {joining ? "Joining…" : `Join ${invite.workspaceName}`}
           </button>
@@ -130,7 +130,7 @@ export function InviteAcceptance({ user: initialUser }: { user: User | null }) {
       {user && user.email !== invite.email && (
         <>
           {errorBox}
-          <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-center text-sm text-muted">
             You&apos;re logged in as <b>{user.email}</b>. To accept, log out, then open the link from the email again
             and use the invited address.
           </p>
@@ -146,7 +146,7 @@ export function InviteAcceptance({ user: initialUser }: { user: User | null }) {
           {mode === "register" ? (
             <>
               <RegisterForm invite={{ token, email: invite.email }} onRegistered={handleRegistered} />
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-muted">
                 Already have an account?{" "}
                 <button type="button" onClick={() => setMode("login")} className="font-medium underline">
                   Log in instead
@@ -156,7 +156,7 @@ export function InviteAcceptance({ user: initialUser }: { user: User | null }) {
           ) : (
             <>
               <LoginForm fixedEmail={invite.email} onLoggedIn={handleLoggedIn} />
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-muted">
                 New to FlowSync?{" "}
                 <button type="button" onClick={() => setMode("register")} className="font-medium underline">
                   Create an account

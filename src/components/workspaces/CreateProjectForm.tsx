@@ -36,12 +36,12 @@ export function CreateProjectForm({ workspaceId }: { workspaceId: string }) {
         onChange={(e) => setName(e.target.value)}
         placeholder="New project name"
         required
-        className="flex-1 rounded-md border border-black/15 px-3 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
+        className="flex-1 field"
       />
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-black/15 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-white/15"
+        className="btn"
       >
         Add project
       </button>

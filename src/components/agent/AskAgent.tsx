@@ -57,12 +57,12 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
           placeholder="What's overdue in this project?"
           maxLength={500}
           required
-          className="flex-1 rounded-md border border-black/15 px-3 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
+          className="min-w-0 flex-1 field"
         />
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-white/15"
+          className="btn"
         >
           {pending ? "Thinking…" : "Ask"}
         </button>
@@ -70,10 +70,10 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
       <div aria-live="polite">
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         {result && (
-          <div className="rounded-lg border border-black/10 px-4 py-3 dark:border-white/10">
+          <div className="panel px-4 py-3">
             <p className="text-sm whitespace-pre-wrap">{result.answer}</p>
             {result.steps.length > 0 && (
-              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-2 text-xs text-muted">
                 Tools used: {result.steps.map(describeStep).join(" → ")}
               </p>
             )}

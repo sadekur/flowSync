@@ -94,10 +94,10 @@ export function NotificationBell() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-10 mt-2 w-80 rounded-lg border border-black/10 bg-background p-1 shadow-lg dark:border-white/10"
+          className="absolute right-0 z-10 mt-2 w-80 max-w-[calc(100vw-2rem)] panel p-1 shadow-lg"
         >
           {notifications.length === 0 ? (
-            <p className="px-3 py-4 text-sm text-zinc-500 dark:text-zinc-400">No notifications yet.</p>
+            <p className="px-3 py-4 text-sm text-muted">No notifications yet.</p>
           ) : (
             <ul className="flex max-h-96 flex-col overflow-y-auto">
               {notifications.map((notification) => (

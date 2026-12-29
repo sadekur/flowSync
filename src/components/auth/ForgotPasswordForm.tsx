@@ -31,14 +31,14 @@ export function ForgotPasswordForm() {
     return (
       <div role="status" className="flex w-full max-w-sm flex-col gap-2 text-sm">
         <p>{sentMessage}</p>
-        <p className="text-zinc-600 dark:text-zinc-400">The link expires in 30 minutes. Check your spam folder if it doesn&apos;t arrive.</p>
+        <p className="text-muted">The link expires in 30 minutes. Check your spam folder if it doesn&apos;t arrive.</p>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-4">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         Enter your account&apos;s email and we&apos;ll send you a link to choose a new password.
       </p>
       <div className="flex flex-col gap-1.5">
@@ -53,14 +53,14 @@ export function ForgotPasswordForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 text-sm dark:border-white/15 dark:bg-transparent"
+          className="field"
         />
       </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className="btn-primary"
       >
         {pending ? "Sending…" : "Send reset link"}
       </button>

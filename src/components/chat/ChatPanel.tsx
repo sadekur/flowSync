@@ -190,7 +190,7 @@ export function ChatPanel({
       <div
         ref={listRef}
         onScroll={handleScroll}
-        className="h-80 overflow-y-auto rounded-lg border border-black/10 px-4 py-3 dark:border-white/10"
+        className="panel h-96 overflow-y-auto px-4 py-3"
       >
         {hasOlder && (
           <div className="mb-3 flex justify-center">
@@ -209,11 +209,11 @@ export function ChatPanel({
             <MessageBubble key={message._id} message={message} isOwn={message.sender?._id === currentUserId} />
           ))}
         </ul>
-        {messages.length === 0 && <p className="text-sm text-zinc-500">No messages yet. Say hello!</p>}
+        {messages.length === 0 && <p className="text-sm text-muted">No messages yet. Say hello!</p>}
       </div>
 
       {/* Fixed-height line so the typing indicator never shifts the layout. */}
-      <p aria-live="polite" className="min-h-4 text-xs italic text-zinc-500 dark:text-zinc-400">
+      <p aria-live="polite" className="min-h-4 text-xs italic text-muted">
         {typingLabel}
       </p>
 
@@ -224,12 +224,12 @@ export function ChatPanel({
           placeholder={connected ? "Write a message…" : "Connecting…"}
           maxLength={MAX_LENGTH}
           aria-label="Message"
-          className="flex-1 rounded-md border border-black/15 px-3 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
+          className="min-w-0 flex-1 field"
         />
         <button
           type="submit"
           disabled={sending || !connected || text.trim().length === 0}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-white/15"
+          className="btn"
         >
           Send
         </button>

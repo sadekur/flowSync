@@ -45,7 +45,7 @@ export const NotificationItem = memo(function NotificationItem({
         <time
           dateTime={notification.createdAt}
           suppressHydrationWarning
-          className="text-xs text-zinc-500 dark:text-zinc-400"
+          className="text-xs text-muted"
         >
           {relativeTime(notification.createdAt)}
         </time>

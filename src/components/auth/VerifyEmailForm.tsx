@@ -56,13 +56,13 @@ export function VerifyEmailForm() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">Confirm that this email address belongs to you.</p>
+      <p className="text-sm text-muted">Confirm that this email address belongs to you.</p>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <button
         type="button"
         onClick={handleConfirm}
         disabled={status === "pending"}
-        className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+        className="btn-primary"
       >
         {status === "pending" ? "Confirming…" : "Confirm my email"}
       </button>

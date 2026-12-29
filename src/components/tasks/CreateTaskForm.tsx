@@ -46,41 +46,45 @@ export function CreateTaskForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-wrap items-start gap-2">
+    <form onSubmit={handleSubmit} className="panel flex flex-col gap-3 p-4">
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="New task title"
+        aria-label="New task title"
         required
-        className="flex-1 rounded-md border border-black/15 px-3 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
+        className="field"
       />
-      <select
-        value={assignee}
-        onChange={(e) => setAssignee(e.target.value)}
-        className="rounded-md border border-black/15 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
-      >
-        <option value="">Unassigned</option>
-        {members.map((member) => (
-          <option key={member._id} value={member._id}>
-            {member.name}
-          </option>
-        ))}
-      </select>
-      <input
-        type="date"
-        value={dueDate}
-        onChange={(e) => setDueDate(e.target.value)}
-        aria-label="Due date"
-        className="rounded-md border border-black/15 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-transparent"
-      />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md border border-black/15 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-white/15"
-      >
-        Add task
-      </button>
-      {error && <p className="w-full text-sm text-red-600 dark:text-red-400">{error}</p>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Assign to
+          <select
+            value={assignee}
+            onChange={(e) => setAssignee(e.target.value)}
+            className="field max-w-44 py-1.5 text-foreground"
+          >
+            <option value="">No one yet</option>
+            {members.map((member) => (
+              <option key={member._id} value={member._id}>
+                {member.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Due
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="field py-1.5 text-foreground"
+          />
+        </label>
+        <button type="submit" disabled={pending} className="btn-primary ml-auto py-1.5">
+          Add task
+        </button>
+      </div>
+      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </form>
   );
 }

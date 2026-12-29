@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f6f8;
+  --surface: #ffffff;
+  --foreground: #18202b;
+  --muted: #566172;
+  --line: #d6dce4;
+  --accent: #2456c7;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8eefb;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --background: #12161c;
+    --surface: #1a2029;
+    --foreground: #e6eaf0;
+    --muted: #9aa6b6;
+    --line: #303a47;
+    --accent: #7ea2f5;
+    --accent-ink: #0f1a33;
+    --accent-soft: #1f2c4a;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* The controls every page shares. In `components`, so utilities can override them. */
+@layer components {
+  .field {
+    @apply rounded-md border border-line bg-surface px-3 py-2 text-sm placeholder:text-muted;
+  }
+  .btn {
+    @apply rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium hover:bg-accent-soft disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply rounded-md border border-accent bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90 disabled:opacity-50;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-surface;
+  }
+  :is(.field, .btn, .btn-primary, a, button, select):focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
 }

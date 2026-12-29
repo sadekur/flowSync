@@ -12,15 +12,23 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
   done: "Done",
 };
 
+const STATUS_COLORS: Record<TaskStatus, string> = {
+  todo: "bg-background",
+  in_progress: "border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
+  done: "border-green-300 bg-green-100 text-green-950 dark:border-green-700 dark:bg-green-950 dark:text-green-100",
+};
+
 export function TaskStatusSelect({
   workspaceId,
   projectId,
   taskId,
+  taskTitle,
   status,
 }: {
   workspaceId: string;
   projectId: string;
   taskId: string;
+  taskTitle: string;
   status: TaskStatus;
 }) {
   const dispatch = useAppDispatch();
@@ -56,15 +64,16 @@ export function TaskStatusSelect({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex shrink-0 flex-col items-end gap-1">
       <select
         value={value}
         onChange={handleChange}
         disabled={pending}
-        className="rounded-md border border-black/15 px-2 py-1 text-sm dark:border-white/15 dark:bg-transparent"
+        aria-label={`Status of ${taskTitle}`}
+        className={`rounded-md border border-line px-2 py-1 text-sm ${STATUS_COLORS[value]}`}
       >
         {Object.entries(STATUS_LABELS).map(([optionValue, label]) => (
-          <option key={optionValue} value={optionValue}>
+          <option key={optionValue} value={optionValue} className="bg-surface text-foreground">
             {label}
           </option>
         ))}

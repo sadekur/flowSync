@@ -45,21 +45,21 @@ export default async function DashboardPage() {
 
         <section className="flex flex-col gap-6">
           {workspaces.length === 0 && (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              No workspaces yet — create one above to get started.
+            <p className="text-sm text-muted">
+              No workspaces yet. Create one above to get started.
             </p>
           )}
 
           {workspaces.map((workspace) => (
             <div
               key={workspace._id}
-              className="rounded-lg border border-black/10 p-5 dark:border-white/10"
+              className="panel p-5"
             >
               <div className="flex items-center justify-between">
-                <h2 className="font-medium">{workspace.name}</h2>
+                <h2 className="text-lg font-semibold">{workspace.name}</h2>
                 <Link
                   href={`/workspaces/${workspace.slug}`}
-                  className="rounded-md border border-black/10 px-3 py-1.5 text-xs hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+                  className="btn py-1.5"
                 >
                   {workspace.owner === user._id
                     ? `Members & invites (${workspace.members.length})`
@@ -72,14 +72,14 @@ export default async function DashboardPage() {
                   <li key={project._id}>
                     <Link
                       href={`/projects/${project.slug}?workspace=${workspace.slug}`}
-                      className="text-sm font-medium underline underline-offset-2"
+                      className="block rounded-md border border-line px-3 py-2.5 text-sm font-medium break-words hover:border-accent hover:bg-accent-soft"
                     >
                       {project.name}
                     </Link>
                   </li>
                 ))}
                 {workspace.projects.length === 0 && (
-                  <li className="text-sm text-zinc-500">No projects yet.</li>
+                  <li className="text-sm text-muted">No projects yet.</li>
                 )}
               </ul>
 

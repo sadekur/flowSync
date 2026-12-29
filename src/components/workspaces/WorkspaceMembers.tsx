@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/ui/Avatar";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import type { WorkspaceInvite } from "@/types/api";
 
@@ -78,7 +79,7 @@ export function WorkspaceMembers({ workspaceId, ownerId, isOwner, members, invit
     });
 
   const smallButton =
-    "rounded-md border border-black/10 px-2.5 py-1 text-xs hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5";
+    "btn px-2.5 py-1 text-xs";
 
   return (
     <div className="flex flex-col gap-8">
@@ -95,17 +96,17 @@ export function WorkspaceMembers({ workspaceId, ownerId, isOwner, members, invit
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="min-w-0 flex-1 rounded-md border border-black/15 px-3 py-2 text-sm dark:border-white/15 dark:bg-transparent"
+              className="min-w-0 flex-1 field"
             />
             <button
               type="submit"
               disabled={busy === "add"}
-              className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+              className="btn-primary"
             >
               {busy === "add" ? "Sending…" : "Add"}
             </button>
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-muted">
             People with a verified FlowSync account join at once. Anyone else gets an invite link by email.
           </p>
         </form>
@@ -124,15 +125,16 @@ export function WorkspaceMembers({ workspaceId, ownerId, isOwner, members, invit
 
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Members ({members.length})</h2>
-        <ul className="flex flex-col divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/10 dark:border-white/10">
+        <ul className="flex flex-col panel divide-y divide-line">
           {members.map((member) => (
             <li key={member._id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
+              <Avatar id={member._id} name={member.name} size="md" />
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">
                   {member.name}
-                  {member._id === ownerId && <span className="ml-2 text-xs font-normal text-zinc-500">Owner</span>}
+                  {member._id === ownerId && <span className="ml-2 text-xs font-normal text-muted">Owner</span>}
                 </p>
-                <p className="truncate text-xs text-zinc-500">{member.email}</p>
+                <p className="truncate text-xs text-muted">{member.email}</p>
               </div>
               {isOwner && member._id !== ownerId && (
                 <button
@@ -154,14 +156,14 @@ export function WorkspaceMembers({ workspaceId, ownerId, isOwner, members, invit
         <section className="flex flex-col gap-3">
           <h2 className="font-medium">Pending invites ({invites.length})</h2>
           {invites.length === 0 ? (
-            <p className="text-sm text-zinc-500">No pending invites.</p>
+            <p className="text-sm text-muted">No pending invites.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/10 dark:border-white/10">
+            <ul className="flex flex-col panel divide-y divide-line">
               {invites.map((invite) => (
                 <li key={invite._id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm">{invite.email}</p>
-                    <p className="text-xs text-zinc-500">Expires {formatDate(invite.expiresAt)}</p>
+                    <p className="text-xs text-muted">Expires {formatDate(invite.expiresAt)}</p>
                   </div>
                   <button
                     type="button"
