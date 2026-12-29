@@ -12,6 +12,7 @@ import {
   socketConnect,
   socketDisconnect,
 } from "./socketSlice";
+import { mentionsAgent } from "@/lib/agentMention";
 import { messagesReceived, sendMessage } from "./messagesSlice";
 import { taskRemoved, taskUpserted } from "./tasksSlice";
 import { notificationReceived } from "./notificationsSlice";
@@ -200,7 +201,11 @@ export function createSocketMiddleware(): Middleware<SocketDispatchExt> {
           resolve({ ok: false, error: "Not connected — try again in a moment" });
           return;
         }
-        socket.timeout(SEND_TIMEOUT_MS).emit("message:send", payload, (err, res) => {
+        // The AI needs it to know what "today" is for the person asking.
+        const withTimeZone = mentionsAgent(payload.text)
+          ? { ...payload, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+          : payload;
+        socket.timeout(SEND_TIMEOUT_MS).emit("message:send", withTimeZone, (err, res) => {
           if (err) {
             resolve({ ok: false, error: "The server didn't respond — try again" });
           } else if (res.ok) {

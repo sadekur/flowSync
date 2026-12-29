@@ -1,3 +1,4 @@
+import { answerInChat, mentionsAgent } from "../../agent/chat";
 import { createMessage, type MessageDto } from "../../services/message.service";
 import { notifyNewMessage } from "../../services/notification.service";
 import { sendMessageSchema } from "../../validators/message.validators";
@@ -20,7 +21,7 @@ export function registerMessageHandlers(socket: IoSocket): void {
       ack({ ok: false, error: parsed.error.issues[0]?.message ?? "Invalid message" });
       return;
     }
-    const { projectId, text } = parsed.data;
+    const { projectId, text, timeZone } = parsed.data;
 
     try {
       if (await isRateLimited(`ratelimit:message:${userId}`, SEND_LIMIT, SEND_WINDOW_SECONDS)) {
@@ -49,6 +50,14 @@ export function registerMessageHandlers(socket: IoSocket): void {
       notifyNewMessage(project, message, userId).catch((err) =>
         logger.error("notifyNewMessage failed", err),
       );
+
+      // Takes seconds, so the reply is a message of its own, for the whole
+      // room. No notifications: everyone just got one for the question.
+      if (mentionsAgent(text)) {
+        void answerInChat(project, message, userId, timeZone).then((reply) => {
+          if (reply) socket.nsp.to(projectRoom(projectId)).emit("message:new", reply);
+        });
+      }
     } catch (err) {
       logger.error("message:send failed", err);
       ack({ ok: false, error: "Internal error" });

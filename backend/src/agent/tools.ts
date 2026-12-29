@@ -27,6 +27,8 @@ export interface AgentContext {
   userId: string;
   /** The asker's current date, YYYY-MM-DD. */
   today: string;
+  /** Answering in the project chat, where it can only read. */
+  inChat?: boolean;
 }
 
 const MAX_TASKS = 100;
@@ -44,8 +46,8 @@ const listTasksInput = z.strictObject({
 /** For tools that take no input. Strict, so an invented project or workspace id is an error. */
 const noInput = z.strictObject({});
 
-/** The menu sent to Gemini: a name, when to use it, and the inputs it takes. */
-export const toolDefinitions: Interactions.Tool[] = [
+/** Every tool: a name, when to use it, and the inputs it takes. */
+const allTools: (Interactions.Tool & { name: string })[] = [
   {
     type: "function",
     name: "list_tasks",
@@ -102,6 +104,13 @@ export const toolDefinitions: Interactions.Tool[] = [
     parameters: z.toJSONSchema(deleteInput),
   },
 ];
+
+const isAllowed = (name: string, context: AgentContext): boolean => !(context.inChat && name.startsWith("propose_"));
+
+/** The menu sent to Gemini. */
+export function toolDefinitions(context: AgentContext): Interactions.Tool[] {
+  return allTools.filter(({ name }) => isAllowed(name, context));
+}
 
 async function runListTasks(rawInput: unknown, context: AgentContext): Promise<unknown> {
   const filters = listTasksInput.parse(rawInput);
@@ -223,6 +232,8 @@ export async function runTool(
   context: AgentContext,
   proposals: TaskProposal[],
 ): Promise<string> {
+  // Checked again here: Gemini can name a tool that wasn't on its menu.
+  if (!isAllowed(name, context)) throw toolInputError(`${name} isn't available in the chat.`);
   switch (name) {
     case "list_tasks":
       return JSON.stringify(await runListTasks(input, context));

@@ -8,7 +8,7 @@ export type Ack<T extends object = object> = (res: AckResponse<T>) => void;
 export interface ClientToServerEvents {
   "project:join": (payload: { projectId: string }, ack: Ack<{ onlineUserIds: string[] }>) => void;
   "project:leave": (payload: { projectId: string }, ack: Ack) => void;
-  "message:send": (payload: { projectId: string; text: string }, ack: Ack<{ message: Message }>) => void;
+  "message:send": (payload: { projectId: string; text: string; timeZone?: string }, ack: Ack<{ message: Message }>) => void;
   "typing:start": (payload: { projectId: string }, ack: Ack) => void;
   "typing:stop": (payload: { projectId: string }, ack: Ack) => void;
 }

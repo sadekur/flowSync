@@ -13,7 +13,7 @@ export type Ack<T extends object = object> = (res: AckResponse<T>) => void;
 export interface ClientToServerEvents {
   "project:join": (payload: { projectId: string }, ack: Ack<{ onlineUserIds: string[] }>) => void;
   "project:leave": (payload: { projectId: string }, ack: Ack) => void;
-  "message:send": (payload: { projectId: string; text: string }, ack: Ack<{ message: MessageDto }>) => void;
+  "message:send": (payload: { projectId: string; text: string; timeZone?: string }, ack: Ack<{ message: MessageDto }>) => void;
   // Ephemeral by design — throttled client-side, rate-limited server-side,
   // never persisted. The ack only confirms validation.
   "typing:start": (payload: { projectId: string }, ack: Ack) => void;

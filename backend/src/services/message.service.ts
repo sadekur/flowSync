@@ -3,15 +3,21 @@ import type { Message } from "../generated/prisma/client";
 import type { ProjectRef } from "./project.service";
 import type { ListMessagesQuery } from "../validators/message.validators";
 
+// Matches the column's length in prisma/schema.prisma.
+const MESSAGE_MAX_LENGTH = 2000;
+
 // The one wire shape for a message, used by both the REST history endpoint
 // and the `message:new` socket event. Built explicitly so no other sender
 // field (e.g. email) ever leaks into a broadcast.
 export interface MessageDto {
   _id: string;
   project: string;
+  /** null for the AI's own messages. */
   sender: { _id: string; name: string } | null;
   text: string;
   createdAt: string;
+  /** Only on the AI's messages: the "@agent" message it answers, and who wrote that. */
+  agentReplyTo?: { _id: string; name: string };
 }
 
 const withSender = { sender: { select: { id: true, name: true } } } as const;
@@ -20,9 +26,10 @@ function toDto(m: Message & { sender: { id: string; name: string } }): MessageDt
   return {
     _id: m.id,
     project: m.projectId,
-    sender: { _id: m.sender.id, name: m.sender.name },
+    sender: m.agentReplyToId ? null : { _id: m.sender.id, name: m.sender.name },
     text: m.text,
     createdAt: m.createdAt.toISOString(),
+    ...(m.agentReplyToId ? { agentReplyTo: { _id: m.agentReplyToId, name: m.sender.name } } : {}),
   };
 }
 
@@ -32,6 +39,43 @@ export async function createMessage(project: ProjectRef, senderId: string, text:
     include: withSender,
   });
   return toDto(message);
+}
+
+/** The AI's answer to `question`, asked by `askerId`. */
+export async function createAgentReply(
+  project: ProjectRef,
+  question: MessageDto,
+  askerId: string,
+  text: string,
+): Promise<MessageDto> {
+  const message = await prisma.message.create({
+    data: {
+      projectId: project.id,
+      workspaceId: project.workspaceId,
+      senderId: askerId,
+      agentReplyToId: question._id,
+      text: text.slice(0, MESSAGE_MAX_LENGTH),
+    },
+    include: withSender,
+  });
+  return toDto(message);
+}
+
+/** The newest `limit` "@agent" questions and answers since `since`, oldest first. */
+export async function listAgentExchanges(
+  projectId: string,
+  since: Date,
+  limit: number,
+): Promise<{ askedBy: string; question: string; answer: string }[]> {
+  const replies = await prisma.message.findMany({
+    where: { projectId, agentReplyToId: { not: null }, createdAt: { gte: since } },
+    orderBy: { id: "desc" },
+    take: limit,
+    select: { text: true, sender: { select: { name: true } }, agentReplyTo: { select: { text: true } } },
+  });
+  return replies
+    .reverse()
+    .map(({ text, sender, agentReplyTo }) => ({ askedBy: sender.name, question: agentReplyTo!.text, answer: text }));
 }
 
 /**

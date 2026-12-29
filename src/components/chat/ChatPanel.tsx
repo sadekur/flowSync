@@ -11,13 +11,37 @@ import {
   sendMessage,
 } from "@/store/messagesSlice";
 import { typingStart, typingStop } from "@/store/presenceSlice";
-import { MessageBubble } from "./MessageBubble";
+import { mentionsAgent } from "@/lib/agentMention";
+import { AgentMark, MessageBubble } from "./MessageBubble";
 import type { Message, MessagePage, User } from "@/types/api";
 
 const MAX_LENGTH = 2000;
 // Caps the reconnect catch-up at 5 × 50 messages; anything beyond that is
 // still reachable by reloading the page.
 const MAX_CATCH_UP_PAGES = 5;
+// The server gives the AI 30 s, and always posts something. If nothing came by
+// now, the reply was lost (e.g. a server restart).
+const AGENT_WAIT_MS = 40_000;
+
+/** Whether an "@agent" message is still waiting for its reply. */
+function useAgentThinking(messages: Message[]): boolean {
+  const [now, setNow] = useState<number | null>(null); // null while server-rendering
+  const answered = new Set(messages.map((message) => message.agentReplyTo?._id));
+  const askedAt = messages
+    .filter((message) => message.sender && !answered.has(message._id) && mentionsAgent(message.text))
+    .map((message) => Date.parse(message.createdAt));
+  const newest = askedAt.length > 0 ? Math.max(...askedAt) : null;
+
+  useEffect(() => {
+    if (newest === null) return;
+    const left = newest + AGENT_WAIT_MS - Date.now();
+    const timers = [setTimeout(() => setNow(Date.now()), 0)];
+    if (left > 0) timers.push(setTimeout(() => setNow(Date.now()), left + 50));
+    return () => timers.forEach(clearTimeout);
+  }, [newest]);
+
+  return newest !== null && now !== null && now < newest + AGENT_WAIT_MS;
+}
 
 export function ChatPanel({
   workspaceId,
@@ -71,6 +95,8 @@ export function ChatPanel({
         : typingNames.length <= 3
           ? `${typingNames.join(", ")} are typing…`
           : "Several people are typing…";
+
+  const agentThinking = useAgentThinking(messages);
 
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -136,7 +162,7 @@ export function ChatPanel({
     if (nearBottomRef.current || lastMessage.sender?._id === currentUserId) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [lastMessage, currentUserId]);
+  }, [lastMessage, currentUserId, agentThinking]);
 
   function handleScroll(): void {
     const el = listRef.current;
@@ -209,6 +235,11 @@ export function ChatPanel({
             <MessageBubble key={message._id} message={message} isOwn={message.sender?._id === currentUserId} />
           ))}
         </ul>
+        {agentThinking && (
+          <p role="status" className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+            <AgentMark /> AI is thinking…
+          </p>
+        )}
         {messages.length === 0 && <p className="text-sm text-muted">No messages yet. Say hello!</p>}
       </div>
 
@@ -221,7 +252,7 @@ export function ChatPanel({
         <input
           value={text}
           onChange={(e) => handleChange(e.target.value)}
-          placeholder={connected ? "Write a message…" : "Connecting…"}
+          placeholder={connected ? "Message, or @agent and a question" : "Connecting…"}
           maxLength={MAX_LENGTH}
           aria-label="Message"
           className="min-w-0 flex-1 field"

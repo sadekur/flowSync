@@ -60,6 +60,8 @@ export interface Message {
   sender: { _id: string; name: string } | null;
   text: string;
   createdAt: string;
+  /** Only on the AI's messages (their sender is null): the message it answers, and who wrote that. */
+  agentReplyTo?: { _id: string; name: string };
 }
 
 export interface MessagePage {

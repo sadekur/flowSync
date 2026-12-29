@@ -139,14 +139,19 @@ model Task {
 }
 
 model Message {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  projectId   String   @db.Uuid
-  workspaceId String   @db.Uuid
-  senderId    String   @db.Uuid
-  text        String   @db.VarChar(2000)
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  id             String   @id @default(uuid(7)) @db.Uuid
+  projectId      String   @db.Uuid
+  workspaceId    String   @db.Uuid
+  senderId       String   @db.Uuid
+  text           String   @db.VarChar(2000)
+  /// Set only on the AI's messages: the "@agent" message it answers. The sender
+  /// is then the person who asked, and isn't shown as the author.
+  agentReplyToId String?  @unique @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 
+  agentReplyTo  Message?       @relation("AgentReply", fields: [agentReplyToId], references: [id], onDelete: Cascade)
+  agentReply    Message?       @relation("AgentReply")
   project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   sender        User           @relation(fields: [senderId], references: [id])
