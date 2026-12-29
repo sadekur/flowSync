@@ -274,4 +274,10 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **Tests run the real SDK against a local fake server**, so they check what is really sent and never use the quota. They can't tell whether the model's answers are good; that needs evals, planned for later.
 - **Due dates in the UI.** The API always had `dueDate`, but no form set it, so nothing could ever be overdue. The new-task form now has an optional date, and task cards show it.
 
+## UI pass
+
+- **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.
+- **"Overdue" is only worked out in the browser** (`components/tasks/dueDate.ts`), because the server doesn't know the viewer's time zone. The rule matches the agent's `list_tasks`.
+- **`suppressHydrationWarning` on `<body>`**: extensions add attributes there before React starts. It covers that one element, so real mismatches inside the page are still reported.
+
 Full step-by-step build plan lives in `PLANNING.md`.

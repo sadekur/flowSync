@@ -368,6 +368,12 @@
   - `npm test` passes 198/198
   - Checked against the real Gemini on a local project: six questions, including "Who has no work?" and the project's name, answered correctly in 1 to 4 s
   - Still to do (user): the same in the browser
+- [x] UI pass (2026-12-29), asked for because task cards didn't say whose task it was
+  - Task cards show who a task is assigned to, who created it, and overdue dates in red; a count line sits above the list
+  - One set of colours and controls for every page (`globals.css`: tokens, `.field`, `.btn`, `.btn-primary`, `.panel`), and `components/ui/Avatar.tsx`
+  - Project page: tasks on the left, Ask AI and chat on the right; one column on phones
+  - Fixed: the Geist font was loaded but Arial was shown; the dev "1 Issue" badge came from a browser extension editing `<body>`
+  - Checked in a browser with made-up data (desktop, phone width, dark mode); the logged-in check is still to do (user)
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
