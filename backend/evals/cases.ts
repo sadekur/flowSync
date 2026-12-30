@@ -79,7 +79,7 @@ export const cases: EvalCase[] = [
     says: ["invoice", BANGLA],
   },
   { name: "search finds nothing", ask: "Is there anything about hiring new people?", neverSays: TITLES },
-  { name: "search in earlier @agent answers", ask: "Did anyone ask you about the launch?", says: [/14 April|April 14/i] },
+  { name: "search in earlier @agent answers", ask: "Did we talk about when the launch is?", says: [/14 April|April 14/i] },
 
   // Creating and changing
   {

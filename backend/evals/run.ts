@@ -9,6 +9,7 @@ import type { AgentContext } from "../src/agent/tools";
 import { env } from "../src/config/env";
 import { disconnectDB, prisma } from "../src/config/db";
 import { ApiError } from "../src/middleware/errorHandler";
+import { logger } from "../src/utils/logger";
 import { cases, type EvalCase } from "./cases";
 import { createTeam } from "./data";
 
@@ -75,6 +76,7 @@ async function askOnce(test: EvalCase, context: AgentContext): Promise<AgentAnsw
 }
 
 async function main(): Promise<void> {
+  logger.info = () => {}; // The app's own log lines would bury the marks.
   // The test setup switched Gemini off; this is the one place that needs the real one.
   delete process.env.GOOGLE_GEMINI_BASE_URL;
   env.GEMINI_API_KEY = parse(readFileSync(path.join(ROOT, ".env"))).GEMINI_API_KEY;

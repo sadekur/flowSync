@@ -99,7 +99,8 @@ const allTools: (Interactions.Tool & { name: string })[] = [
     name: "propose_new_task",
     description:
       "Prepares one new task and shows it to the user, who approves or cancels it. " +
-      "Call it when the user asks to create or add a task, once per task. It saves nothing by itself.",
+      "Call it when the user asks to create or add a task. For several tasks, call it once for each, all in the same " +
+      "answer. It saves nothing by itself.",
     parameters: z.toJSONSchema(createInput),
   },
   {
@@ -108,7 +109,7 @@ const allTools: (Interactions.Tool & { name: string })[] = [
     description:
       "Prepares a change to one existing task (title, description, status, assignee, due date) " +
       "and shows it to the user, who approves or cancels it. Call it when the user asks to change, assign, finish or " +
-      "rename a task, once per task, with only the fields to change. Call list_tasks first for the exact title. " +
+      "rename a task, with only the fields to change; for several tasks, once for each. Call list_tasks first for the exact title. " +
       "It saves nothing by itself.",
     parameters: z.toJSONSchema(updateInput),
   },
