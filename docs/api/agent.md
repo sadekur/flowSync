@@ -55,6 +55,7 @@ On **Approve** the browser sends `input` to `POST …/tasks` (new) or `PATCH …
 | Tool | Inputs (optional unless noted) | Returns |
 |---|---|---|
 | `list_tasks` | `project` (a name; default the open one), `status`, `overdueOnly`, `assignedToMeOnly` | `total`, and up to 100 `tasks` with title, description (first 300 characters), status, assignee name, `assignedToMe`, due date, `overdue` |
+| `search` | `query` (required) | up to 8 `results`, closest in meaning first: tasks of any project in the workspace (the fields of `list_tasks`, plus `project`), and earlier `@agent` questions with their answers (`project`, `date`, `askedBy`, `question`, `answer`); each with `type` and `similarity`. `notSearched` counts texts that have no vector yet |
 | `list_projects` | none | `total`, and up to 100 `projects` of the workspace with name, description (first 300 characters), `isOpen`, and task counts: `todo`, `inProgress`, `done`, `overdue` |
 | `list_members` | none | `total`, and up to 100 `members` of the workspace with name, `isOwner`, `isAsker`, and unfinished tasks in the open project and in the whole workspace |
 | `propose_new_task` | `title` (required), `description`, `assignee` (a member's name, or "me"), `dueDate`, `status`, `project` | adds a proposal; tells the AI it is not saved |
@@ -65,15 +66,24 @@ The proposing tools refuse a name or title that matches nobody, nothing or more 
 
 Tools take no workspace, project or user id. The server fixes all three from the checked request. A project is named, and looked up in that workspace only.
 
+## How `search` works
+
+1. Tasks (title and description) and `@agent` exchanges each have a **vector** in the `SearchVector` table: 768 numbers for their meaning, made by `gemini-embedding-001`.
+2. A search first makes the vectors that are missing or whose text has changed, at most 100 per search.
+3. The query gets a vector too, and pgvector returns the closest ones in the workspace.
+4. The agent reads those texts and answers from them.
+
+There is always a closest match, so the agent has to judge whether it fits. If the embedding API fails, the agent is told to use `list_tasks` instead.
+
 ## `@agent` in the project chat
 
 A chat message (`message:send`) that contains `@agent` as its own word is also sent to the agent. The answer arrives seconds later as a normal `message:new`, saved in the history, with `sender: null` and `agentReplyTo` (see `messages.md`).
 
-- It only gets the `list_*` tools: everyone reads the chat, so an approval there wouldn't say whose it is. For changes it points to the Ask AI box.
+- It only gets the reading tools (`list_*` and `search`): everyone reads the chat, so an approval there wouldn't say whose it is. For changes it points to the Ask AI box.
 - It remembers the last 5 `@agent` messages of the past hour in that project, with their answers. It never sees other chat messages.
 - The limits above are shared with the Ask AI box. Over a limit, or when Gemini fails, it says so in the chat.
 - No notification is sent for the answer.
 
 ## What is sent to Google
 
-The question, the remembered turns, today's date and the week ahead, and what the tools return (task and project text, and member names). From the chat, only messages with `@agent`, with their writer's name. Never account emails, ids, other chat messages or tokens. **On the free tier Google may use this content to improve its products**, so don't put anything confidential in tasks while using a free key.
+The question, the remembered turns, today's date and the week ahead, and what the tools return (task and project text, and member names). From the chat, only messages with `@agent`, with their writer's name. The first search also sends every task in the workspace, and every `@agent` exchange, to make the vectors. Never account emails, ids, other chat messages or tokens. **On the free tier Google may use this content to improve its products**, so don't put anything confidential in tasks while using a free key.

@@ -390,6 +390,12 @@
   - Frontend: the AI's messages have their own mark and colour, and "AI is thinking…" shows while waiting
   - `npm test` passes 224/224 and the production build works
   - Checked against the real Gemini on a local project, in the box and in chat mode, with the tasks unchanged; and in a browser with made-up data. The logged-in check is still to do (user)
+- [x] AI agent, step 4 (2026-12-30): search by meaning (RAG) with pgvector
+  - Backend: `agent/embeddings.ts`, `agent/search.ts`, the `search` tool; migration `search_vectors` (extension `vector`, table `SearchVector`)
+  - Local PostgreSQL moved from the snap (port 5432, can't load pgvector) to the apt package (port 5433); the data was copied and compared
+  - `npm test` passes 229/229
+  - Checked against the real Gemini on a local project: found "fix login" from "users who can't sign in", in English and Bangla, and found nothing for invoices
+  - Not checked: `docker-compose.yml` now uses `pgvector/pgvector:pg16`, and the migration hasn't run on Neon
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
@@ -397,7 +403,6 @@
 ## Next Steps
 
 AI agent, one step at a time, each started by the user:
-- step 4: memory / RAG with `pgvector`
 - later: evals, MCP
 
 All 13 build steps in `PLANNING.md` are done. Post-MVP candidates (not started):

@@ -292,6 +292,16 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **The answer is a normal message with `agentReplyToId`**, not a made-up "AI" user: no account that could log in, be assigned a task or be counted as a member. `senderId` holds the asker, because the column needs a user, but the API returns `sender: null`.
 - **"AI is thinking…" is worked out from the messages** (an `@agent` message with no reply yet, for up to 40 s), so it needs no extra event and appears for everyone in the room.
 
+## AI agent, step 4: search by meaning
+
+- **pgvector in the same PostgreSQL**, not a separate vector database. Vectors sit next to their tasks: one query limits them to the workspace, and deleting a task deletes its vector (cascade).
+- **Vectors are made just before a search**, for texts that are new or changed (a hash tells). Making them on every save would need a background job, which a Vercel Function may not finish, and would spend free quota on tasks nobody searches for. The price: a search after many changes is slower, and at most 100 texts are added per search.
+- **A table of its own**, `SearchVector`. It can be emptied at any time, and task queries never carry 768 numbers around. The hash includes the model name, so changing the model remakes every vector.
+- **No vector index (HNSW).** Comparing with every text of one workspace is exact and fast at this size. Add one when a workspace has tens of thousands of texts.
+- **No cut-off for "close enough".** In tests, unrelated texts scored up to 0.59 and related ones from 0.65, too close for a fixed limit. The agent gets the scores and decides.
+- **`gemini-embedding-001` at 768 dimensions**: on the free tier, works across languages, and takes many texts per request (`gemini-embedding-2` returned one vector for a list of texts).
+- **Ordinary chat messages aren't searchable**, for the same reason as in step 3: these texts go to Google.
+
 ## UI pass
 
 - **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.
