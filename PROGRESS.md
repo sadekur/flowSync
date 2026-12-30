@@ -396,6 +396,8 @@
   - `npm test` passes 229/229
   - Checked against the real Gemini on a local project: found "fix login" from "users who can't sign in", in English and Bangla, and found nothing for invoices
   - Not checked: `docker-compose.yml` now uses `pgvector/pgvector:pg16`, and the migration hasn't run on Neon
+- [x] AI agent, evals (2026-12-30): `npm run eval`, 25 questions to the real Gemini, marked by code
+  - First run 23/25. One was a real mistake (it proposed only one of two tasks asked for), fixed in the tool's description; the other was a badly worded question. Then 25/25
 - [ ] Pending for the user:
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
@@ -403,7 +405,7 @@
 ## Next Steps
 
 AI agent, one step at a time, each started by the user:
-- later: evals, MCP
+- later: MCP
 
 All 13 build steps in `PLANNING.md` are done. Post-MVP candidates (not started):
 - a nonce-based CSP for the Next.js pages (`proxy.ts`)

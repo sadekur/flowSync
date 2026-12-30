@@ -302,6 +302,14 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **`gemini-embedding-001` at 768 dimensions**: on the free tier, works across languages, and takes many texts per request (`gemini-embedding-2` returned one vector for a list of texts).
 - **Ordinary chat messages aren't searchable**, for the same reason as in step 3: these texts go to Google.
 
+## AI agent: evals
+
+- **Evals are separate from tests.** Tests check our code against a fake Gemini, are free and give the same result every time. Evals check the real model, cost quota and minutes, and can vary, so they're started by hand and never block a commit.
+- **Marked by code, not by another AI.** The team, the tasks and the date are made up and fixed, so the right names and the exact proposal are known. That keeps marking free and repeatable. It can't judge style or tone.
+- **They use the test database and its guard**, so real data can't be touched. The run also checks that no task changed.
+- **No answer isn't a wrong answer.** When Gemini is over its limit or down, the question is left out of the score.
+- **When a question fails, first ask whether the question is fair.** Fix the agent only for real mistakes, and never word a prompt around one eval question.
+
 ## UI pass
 
 - **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.

@@ -76,7 +76,9 @@ async function askOnce(test: EvalCase, context: AgentContext): Promise<AgentAnsw
 }
 
 async function main(): Promise<void> {
-  logger.info = () => {}; // The app's own log lines would bury the marks.
+  // The app's own log lines would bury the marks.
+  logger.info = () => {};
+  logger.error = (message) => console.log(`  … ${message}`);
   // The test setup switched Gemini off; this is the one place that needs the real one.
   delete process.env.GOOGLE_GEMINI_BASE_URL;
   env.GEMINI_API_KEY = parse(readFileSync(path.join(ROOT, ".env"))).GEMINI_API_KEY;

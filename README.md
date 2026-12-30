@@ -61,6 +61,7 @@ npm run db:deploy       # create the tables
 | `npm run build:backend` | Compiles every `backend/src/**/*.ts` to `backend/dist` (no tsconfig.json — flags on the `tsc` CLI) |
 | `npm run lint:frontend` | ESLint on `src/` |
 | `npm run typecheck:backend` | Same file-discovery + flags, with `--noEmit` |
+| `npm run eval` | Asks the real Gemini 25 questions about a made-up team and marks the answers (~5 min, uses your free quota; needs `GEMINI_API_KEY`). Not at the same time as `npm test` |
 | `npm test` | All tests (Vitest). Backend tests need local PostgreSQL + Redis and use their own `flowsync_test` DB / Redis DB 15 — never `.env`'s database. `test:backend`, `test:frontend`, `test:watch` also exist |
 | `npm run db:migrate -- --name <what>` | After editing `prisma/schema.prisma`: create and apply a migration |
 | `npm run db:deploy` | Apply committed migrations (production builds run this themselves) |
