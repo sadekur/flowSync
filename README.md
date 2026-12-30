@@ -29,8 +29,11 @@ flowSync/
 ## Prerequisites
 
 - Node.js 24 (pinned in `package.json` `engines`, the same version Vercel and the Dockerfile run), npm ≥ 10
-- PostgreSQL 16+ on `127.0.0.1:5432`, with a `flowsync` role owning a `flowsync` database and a `flowsync_test` one. In `psql` as the `postgres` superuser:
+- PostgreSQL 16+ with the [pgvector](https://github.com/pgvector/pgvector) extension (Ubuntu: `sudo apt install postgresql-16 postgresql-16-pgvector`; the snap package can't load it) on `127.0.0.1:5433`, with a `flowsync` role owning a `flowsync` database and a `flowsync_test` one. In `psql` as the `postgres` superuser:
   ```sql
+  \c template1
+  CREATE EXTENSION vector;  -- in template1, so new databases have it; needs a superuser
+  \c postgres
   CREATE ROLE flowsync LOGIN CREATEDB PASSWORD 'flowsync';  -- CREATEDB: `npm run db:migrate` uses a temporary database
   CREATE DATABASE flowsync OWNER flowsync;
   CREATE DATABASE flowsync_test OWNER flowsync;

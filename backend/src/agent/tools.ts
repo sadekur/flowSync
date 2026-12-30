@@ -1,6 +1,7 @@
 import type { Interactions } from "@google/genai";
 import { z } from "zod";
 import { prisma } from "../config/db";
+import type { Task } from "../generated/prisma/client";
 import { TaskStatus } from "../generated/prisma/enums";
 import { listProjects } from "../services/project.service";
 import { listTasks } from "../services/task.service";
@@ -14,10 +15,11 @@ import {
   updateInput,
   type TaskProposal,
 } from "./proposals";
+import { searchByMeaning } from "./search";
 
 // What the agent can do. Gemini never touches the database: it asks for a tool
-// by name, and runTool() below decides what really happens. The list_*
-// tools read; the propose_* tools only prepare something for the user to approve
+// by name, and runTool() below decides what really happens. `search` and
+// the list_* tools read; the propose_* tools only prepare something for the user to approve
 // (proposals.ts). None of them writes.
 
 /** Set by the server from the checked request, never by Gemini. */
@@ -35,12 +37,17 @@ const MAX_TASKS = 100;
 const MAX_PROJECTS = 100;
 const MAX_MEMBERS = 100;
 const MAX_DESCRIPTION_LENGTH = 300;
+const MAX_CHAT_LENGTH = 500;
 
 const listTasksInput = z.strictObject({
   project: projectInput,
   status: z.enum(TaskStatus).optional().describe("Only tasks with this status."),
   overdueOnly: z.boolean().optional().describe("Only unfinished tasks whose due date has passed."),
   assignedToMeOnly: z.boolean().optional().describe("Only tasks assigned to the person asking."),
+});
+
+const searchInput = z.strictObject({
+  query: z.string().trim().min(1).max(300).describe("What to look for, as a short phrase. Any language."),
 });
 
 /** For tools that take no input. Strict, so an invented project or workspace id is an error. */
@@ -56,6 +63,18 @@ const allTools: (Interactions.Tool & { name: string })[] = [
       "and whether each is overdue. Call it for any question about tasks or who is doing what, once per project. " +
       "Leave the filters out to get every task. `total` counts all matches, even when `tasks` is cut short.",
     parameters: z.toJSONSchema(listTasksInput),
+  },
+  {
+    type: "function",
+    name: "search",
+    description:
+      "Finds tasks in every project of the workspace, and earlier \"@agent\" questions and answers from the chat, by " +
+      "meaning instead of exact words. Call it when the user looks for something by topic or describes it loosely " +
+      "(\"anything about login problems?\", \"did we discuss the invoice?\"). For status, due dates, assignees or counts, " +
+      "use list_tasks. It always returns the closest matches, even when nothing fits: ignore those that aren't about the " +
+      "topic, and say so if none are. A chat answer was true on its `date` and may be out of date. `notSearched` counts " +
+      "texts that couldn't be searched yet: mention it if nothing fits.",
+    parameters: z.toJSONSchema(searchInput),
   },
   {
     type: "function",
@@ -112,49 +131,75 @@ export function toolDefinitions(context: AgentContext): Interactions.Tool[] {
   return allTools.filter(({ name }) => isAllowed(name, context));
 }
 
-async function runListTasks(rawInput: unknown, context: AgentContext): Promise<unknown> {
-  const filters = listTasksInput.parse(rawInput);
-  const projectId = filters.project ? (await findProject(filters.project, context)).id : context.projectId;
-  const rows = await listTasks(projectId);
+/** Due dates are whole days, stored as midnight UTC. "Overdue" is worked out here: code doesn't get dates wrong. */
+function dueInfo(task: Task, context: AgentContext): { dueDate: string | null; overdue: boolean } {
+  const dueDate = task.dueDate?.toISOString().slice(0, 10) ?? null;
+  return { dueDate, overdue: dueDate !== null && dueDate < context.today && task.status !== "done" };
+}
 
-  const matches = rows
-    .map((task) => {
-      // Due dates are whole days, stored as midnight UTC.
-      const dueDate = task.dueDate?.toISOString().slice(0, 10) ?? null;
-      return {
-        task,
-        dueDate,
-        // Worked out here, not by Gemini: code doesn't get dates wrong.
-        overdue: dueDate !== null && dueDate < context.today && task.status !== "done",
-      };
-    })
-    .filter(
-      ({ task, overdue }) =>
-        (!filters.status || task.status === filters.status) &&
-        (!filters.overdueOnly || overdue) &&
-        (!filters.assignedToMeOnly || task.assigneeId === context.userId),
-    );
-
-  const shown = matches.slice(0, MAX_TASKS);
-  const assigneeIds = [...new Set(shown.flatMap(({ task }) => task.assigneeId ?? []))];
+/** What Gemini gets to see of tasks. Only what an answer needs: no ids or emails leave the server. */
+async function describeTasks(tasks: Task[], context: AgentContext) {
+  const assigneeIds = [...new Set(tasks.flatMap(({ assigneeId }) => assigneeId ?? []))];
   const users = assigneeIds.length
     ? await prisma.user.findMany({ where: { id: { in: assigneeIds } }, select: { id: true, name: true } })
     : [];
   const names = new Map(users.map((user) => [user.id, user.name]));
 
-  // Only what an answer needs: no ids or emails leave the server.
-  return {
-    total: matches.length,
-    tasks: shown.map(({ task, dueDate, overdue }) => ({
-      title: task.title,
-      description: task.description?.slice(0, MAX_DESCRIPTION_LENGTH) ?? null,
-      status: task.status,
-      assignee: task.assigneeId ? (names.get(task.assigneeId) ?? null) : null,
-      assignedToMe: task.assigneeId === context.userId,
-      dueDate,
-      overdue,
-    })),
-  };
+  return tasks.map((task) => ({
+    title: task.title,
+    description: task.description?.slice(0, MAX_DESCRIPTION_LENGTH) ?? null,
+    status: task.status,
+    assignee: task.assigneeId ? (names.get(task.assigneeId) ?? null) : null,
+    assignedToMe: task.assigneeId === context.userId,
+    ...dueInfo(task, context),
+  }));
+}
+
+async function runListTasks(rawInput: unknown, context: AgentContext): Promise<unknown> {
+  const filters = listTasksInput.parse(rawInput);
+  const projectId = filters.project ? (await findProject(filters.project, context)).id : context.projectId;
+  const matches = (await listTasks(projectId)).filter(
+    (task) =>
+      (!filters.status || task.status === filters.status) &&
+      (!filters.overdueOnly || dueInfo(task, context).overdue) &&
+      (!filters.assignedToMeOnly || task.assigneeId === context.userId),
+  );
+  return { total: matches.length, tasks: await describeTasks(matches.slice(0, MAX_TASKS), context) };
+}
+
+async function runSearch(rawInput: unknown, context: AgentContext): Promise<unknown> {
+  const { query } = searchInput.parse(rawInput);
+  const { hits, notSearched } = await searchByMeaning(query, context.workspaceId);
+  const inProject = { project: { select: { name: true } } } as const;
+  const [tasks, replies] = await Promise.all([
+    prisma.task.findMany({ where: { id: { in: hits.flatMap((hit) => hit.taskId ?? []) } }, include: inProject }),
+    prisma.message.findMany({
+      where: { id: { in: hits.flatMap((hit) => hit.messageId ?? []) } },
+      include: { ...inProject, sender: { select: { name: true } }, agentReplyTo: { select: { text: true } } },
+    }),
+  ]);
+  const described = await describeTasks(tasks, context);
+
+  const results = hits.flatMap(({ taskId, messageId, similarity }) => {
+    const rounded = Math.round(similarity * 100) / 100;
+    const index = tasks.findIndex((task) => task.id === taskId);
+    if (index >= 0) {
+      return { type: "task", similarity: rounded, project: tasks[index]!.project.name, ...described[index] };
+    }
+    const reply = replies.find((message) => message.id === messageId);
+    // Deleted since the search a moment ago.
+    if (!reply) return [];
+    return {
+      type: "chat",
+      similarity: rounded,
+      project: reply.project.name,
+      date: reply.createdAt.toISOString().slice(0, 10),
+      askedBy: reply.sender.name,
+      question: reply.agentReplyTo?.text.slice(0, MAX_CHAT_LENGTH),
+      answer: reply.text.slice(0, MAX_CHAT_LENGTH),
+    };
+  });
+  return { results, ...(notSearched > 0 ? { notSearched } : {}) };
 }
 
 async function runListProjects(rawInput: unknown, context: AgentContext): Promise<unknown> {
@@ -237,6 +282,8 @@ export async function runTool(
   switch (name) {
     case "list_tasks":
       return JSON.stringify(await runListTasks(input, context));
+    case "search":
+      return JSON.stringify(await runSearch(input, context));
     case "list_projects":
       return JSON.stringify(await runListProjects(input, context));
     case "list_members":

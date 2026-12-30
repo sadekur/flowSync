@@ -16,7 +16,7 @@ const MAX_TURNS = 5;
 /** For the whole run, all turns included: someone is watching "Thinking…". */
 const RUN_TIMEOUT_MS = 30_000;
 
-const READING = `- Get facts from your tools, and only state what they returned. If they don't have the answer, or only part of it, say what you can't see (for example the team's chat, or other workspaces).
+const READING = `- Get facts from your tools, and only state what they returned. If they don't have the answer, or only part of it, say what you can't see (for example chat messages that weren't addressed to you, or other workspaces).
 - "This project" is the one the user has open. Use another project only when the user names it.`;
 
 const ALWAYS = `- You can't change projects, members or the chat. If asked, say so.

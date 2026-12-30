@@ -5,7 +5,7 @@
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 export function testDatabaseUrl(): string {
-  const value = process.env.TEST_DATABASE_URL ?? "postgresql://flowsync:flowsync@127.0.0.1:5432/flowsync_test";
+  const value = process.env.TEST_DATABASE_URL ?? "postgresql://flowsync:flowsync@127.0.0.1:5433/flowsync_test";
   const url = new URL(value);
   const name = url.pathname.replace(/^\//, "");
   // `?host=` would override the host checked here.

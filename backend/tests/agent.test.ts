@@ -3,7 +3,9 @@ import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestServer, resetData, type TestServer } from "./helpers/server";
 import { createFixture, type Fixture } from "./helpers/api";
+import { prisma } from "../src/config/db";
 import { env } from "../src/config/env";
+import { createAgentReply, createMessage } from "../src/services/message.service";
 import { runAgent } from "../src/agent/loop";
 import { mentionsAgent } from "../src/agent/chat";
 import { connectSocket, join, recordEvents, settle, type ClientSocket } from "./helpers/sockets";
@@ -14,6 +16,14 @@ let server: TestServer;
 let gemini: Server;
 let replies: { status?: number; body: unknown; delayMs?: number }[] = [];
 let requests: any[] = [];
+/** The texts of each embedding request, and whether to refuse them. */
+let embedded: { purpose: string; texts: string[] }[] = [];
+let embeddingsFail = false;
+
+// A stand-in for "meaning": one number per topic, by the words that go with it.
+const TOPICS = [/login|log in|sign in/i, /invoice|billing|pay/i, /home page|design/i];
+const fakeVector = (text: string) =>
+  Array.from({ length: 768 }, (_, i) => (i < TOPICS.length ? (TOPICS[i]!.test(text) ? 1 : 0) : i === 767 ? 0.1 : 0));
 
 const reply = (status: string, steps: unknown[]) => ({ body: { id: "int_test", status, steps } });
 const says = (text: string) => reply("completed", [{ type: "model_output", content: [{ type: "text", text }] }]);
@@ -32,6 +42,16 @@ beforeAll(async () => {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
+      if (req.url?.includes("mbedContent")) {
+        const items = JSON.parse(body).requests;
+        const texts = items.map((item: any) => item.content.parts[0].text);
+        embedded.push({ purpose: items[0].taskType, texts });
+        const answer = embeddingsFail
+          ? { error: { code: 429, message: "quota" } }
+          : { embeddings: texts.map((text: string) => ({ values: fakeVector(text) })) };
+        res.writeHead(embeddingsFail ? 429 : 200, { "content-type": "application/json" }).end(JSON.stringify(answer));
+        return;
+      }
       requests.push(JSON.parse(body));
       const reply = replies.shift() ?? { status: 400, body: { error: { message: "no scripted reply" } } };
       setTimeout(() => {
@@ -51,6 +71,8 @@ beforeEach(async () => {
   await resetData();
   replies = [];
   requests = [];
+  embedded = [];
+  embeddingsFail = false;
   env.GEMINI_API_KEY = "test-key";
 });
 
@@ -406,6 +428,118 @@ describe("POST …/ask", () => {
   });
 });
 
+describe("search by meaning", () => {
+  const search = async (f: Fixture, query: string) => {
+    requests = [];
+    replies = [calls({ query }, "search"), says("ok")];
+    const res = await f.member.client.post(`${f.projectPath}/ask`, { question: "?" });
+    expect(res.status).toBe(200);
+    return resultData(1);
+  };
+  const documents = () => embedded.filter(({ purpose }) => purpose === "RETRIEVAL_DOCUMENT").flatMap(({ texts }) => texts);
+
+  it("finds the closest task in any project of the workspace, and nothing outside it", async () => {
+    const f = await createFixture(server.url);
+    const projects = f.projectPath.slice(0, f.projectPath.lastIndexOf("/"));
+    const site = (await f.owner.client.post(projects, { name: "Site" })).body.project;
+    await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Send the invoice" });
+    await f.owner.client.post(`${projects}/${site._id}/tasks`, {
+      title: "Users can't sign in",
+      assignee: f.member.id,
+      dueDate: day(-1),
+    });
+    const other = (await f.outsider.client.post("/api/workspaces", { name: "Other" })).body.workspace;
+    const otherProjects = `/api/workspaces/${other._id}/projects`;
+    const secret = (await f.outsider.client.post(otherProjects, { name: "Secret" })).body.project;
+    await f.outsider.client.post(`${otherProjects}/${secret._id}/tasks`, { title: "Secret login task" });
+
+    const { results, notSearched } = await search(f, "login problem");
+
+    expect(results.map((r: any) => r.title)).toEqual(["Users can't sign in", "Send the invoice"]);
+    expect(results[0]).toEqual({
+      type: "task",
+      similarity: 1,
+      project: "Site",
+      title: "Users can't sign in",
+      description: null,
+      status: "todo",
+      assignee: "Member",
+      assignedToMe: true,
+      dueDate: day(-1),
+      overdue: true,
+    });
+    expect(notSearched).toBeUndefined();
+    expect(JSON.stringify([requests, embedded])).not.toMatch(/Secret|@example\.com/);
+  });
+
+  it("makes a vector once, and again only when the text changes", async () => {
+    const f = await createFixture(server.url);
+    const { task } = (await f.owner.client.post(`${f.projectPath}/tasks`, { title: "Fix login" })).body;
+    const path = `${f.projectPath}/tasks/${task._id}`;
+
+    expect((await search(f, "login")).results).toHaveLength(1);
+    await f.owner.client.patch(path, { status: "done" });
+    expect((await search(f, "login")).results[0]).toMatchObject({ status: "done", similarity: 1 });
+    expect(documents()).toEqual(["Fix login\n"]);
+
+    await f.owner.client.patch(path, { title: "Pay the bill" });
+    expect((await search(f, "login")).results[0]).toMatchObject({ title: "Pay the bill", similarity: expect.closeTo(0.01, 2) });
+    expect(documents()).toEqual(["Fix login\n", "Pay the bill\n"]);
+
+    await f.owner.client.delete(path);
+    expect((await search(f, "login")).results).toEqual([]);
+  });
+
+  it("finds @agent exchanges, and never sends other chat messages to Google", async () => {
+    const f = await createFixture(server.url);
+    const ref = { id: f.project._id, workspaceId: f.workspace._id };
+    await createMessage(ref, f.owner.id, "private login words");
+    const question = await createMessage(ref, f.owner.id, "@agent is the login fixed?");
+    await createAgentReply(ref, question, f.owner.id, "Not yet.");
+
+    expect((await search(f, "sign in")).results).toEqual([
+      {
+        type: "chat",
+        similarity: 1,
+        project: f.project.name,
+        date: day(0),
+        askedBy: "Owner",
+        question: "@agent is the login fixed?",
+        answer: "Not yet.",
+      },
+    ]);
+    expect(JSON.stringify([requests, embedded])).not.toContain("private");
+  });
+
+  it("makes at most 100 vectors per search and says how many texts are left", async () => {
+    const f = await createFixture(server.url);
+    await prisma.task.createMany({
+      data: Array.from({ length: 130 }, (_, i) => ({
+        title: `Task ${i}`,
+        projectId: f.project._id,
+        workspaceId: f.workspace._id,
+        createdById: f.owner.id,
+      })),
+    });
+    const first = await search(f, "login");
+    expect(first.results).toHaveLength(8);
+    expect(first.notSearched).toBe(30);
+    expect((await search(f, "login")).notSearched).toBeUndefined();
+    expect(documents()).toHaveLength(130);
+  });
+
+  it("tells Gemini when searching fails, and still answers", async () => {
+    const f = await createFixture(server.url);
+    await addTasks(f);
+    embeddingsFail = true;
+    replies = [calls({ query: "login" }, "search"), says("Search is off right now.")];
+    const res = await f.owner.client.post(`${f.projectPath}/ask`, { question: "Any login tasks?" });
+    expect(res.body.answer).toBe("Search is off right now.");
+    expect(toolResult(1)).toMatchObject({ is_error: true });
+    expect(toolResult(1).result[0].text).toContain("Use list_tasks instead");
+  });
+});
+
 describe("@agent in the chat", () => {
   const open: ClientSocket[] = [];
   afterEach(() => {
@@ -463,7 +597,12 @@ describe("@agent in the chat", () => {
     replies = [calls({ title: "x" }, "propose_new_task"), says("Use the Ask AI box.")];
     await chat.send(chat.owner, "@agent create a task x");
     await chat.arrived(2);
-    expect(requests[0].tools.map((tool: any) => tool.name)).toEqual(["list_tasks", "list_projects", "list_members"]);
+    expect(requests[0].tools.map((tool: any) => tool.name)).toEqual([
+      "list_tasks",
+      "search",
+      "list_projects",
+      "list_members",
+    ]);
     expect(toolResult(1).is_error).toBe(true);
   });
 
