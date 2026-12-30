@@ -44,3 +44,6 @@ yarn-error.log*
 # TLS keys for docker-compose's Nginx (deploy/make-dev-cert.sh) — never commit
 deploy/nginx/certs/
 .env*
+
+# marks of the last `npm run eval`, to compare the next one with
+backend/evals/last-run.json
