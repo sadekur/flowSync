@@ -310,6 +310,10 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 - **No answer isn't a wrong answer.** When Gemini is over its limit or down, the question is left out of the score.
 - **When a question fails, first ask whether the question is fair.** Fix the agent only for real mistakes, and never word a prompt around one eval question.
 
+## AI agent: live with the free key
+
+- **The live site uses the free Gemini key** (the user's choice, 2026-12-31), so Google may use what visitors' workspaces send. The app says this right where people type: always under the Ask AI box, and in the chat once a message contains `@agent`. With a paid key, remove or reword both notices.
+
 ## UI pass
 
 - **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.

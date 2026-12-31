@@ -146,6 +146,7 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           aria-label="Question or request for the AI"
+          aria-describedby="ask-ai-notice"
           placeholder={turns.length > 0 ? "Reply or ask something new" : "What's overdue? Or: create a task…"}
           maxLength={500}
           required
@@ -155,6 +156,11 @@ export function AskAgent({ workspaceId, projectId }: { workspaceId: string; proj
           {asking !== null ? "Thinking…" : "Ask"}
         </button>
       </form>
+      {/* On the free Gemini tier, Google may use what it receives to improve its products. */}
+      <p id="ask-ai-notice" className="text-xs text-muted">
+        Your question, this workspace&apos;s tasks and its members&apos; names can be sent to Google Gemini. Google may
+        use them to improve its products, so don&apos;t include private information.
+      </p>
       {error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {error}

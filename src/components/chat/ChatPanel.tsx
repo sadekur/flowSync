@@ -264,6 +264,12 @@ export function ChatPanel({
         >
           Send
         </button>
+        {mentionsAgent(text) && (
+          <p className="w-full text-xs text-muted">
+            Messages to @agent, this workspace&apos;s tasks and its members&apos; names can be sent to Google Gemini.
+            Google may use them to improve its products, so don&apos;t include private information.
+          </p>
+        )}
         {sendError && <p className="w-full text-sm text-red-600 dark:text-red-400">{sendError}</p>}
       </form>
     </section>

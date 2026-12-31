@@ -105,6 +105,15 @@ describe("ChatPanel", () => {
     expect(screen.getByText("Bob, Carol are typing…")).toBeTruthy();
   });
 
+  it("says that Google gets the message, only when it's for the AI", async () => {
+    renderChat();
+    const input = screen.getByLabelText("Message");
+    await userEvent.type(input, "hello team");
+    expect(screen.queryByText(/Google Gemini/)).toBeNull();
+    await userEvent.type(input, " @agent what's overdue?");
+    expect(screen.getByText(/Google Gemini/)).toBeTruthy();
+  });
+
   it("can't send until the socket is connected", () => {
     renderChat();
     expect(screen.getByPlaceholderText("Connecting…")).toBeTruthy();
