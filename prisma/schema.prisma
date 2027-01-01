@@ -89,6 +89,7 @@ model WorkspaceMember {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mcpKeys   McpKey[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -236,6 +237,29 @@ model WorkspaceInvite {
   /// One pending invite per email per workspace: inviting again renews it.
   @@unique([workspaceId, email])
   /// Expired rows are deleted whenever a new invite is sent.
+  @@index([expiresAt])
+}
+
+/// Lets one AI app read one workspace as one of its members (backend/src/mcp/).
+/// Belongs to the membership, so removing the member deletes their keys.
+model McpKey {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  userId      String    @db.Uuid
+  /// What the person calls it, e.g. "Claude on my laptop".
+  name        String    @db.VarChar(60)
+  /// sha256 of the key (utils/tokens.ts). The key itself is shown once and never stored.
+  keyHash     String    @unique
+  /// Where the person is: AI apps don't say, and "overdue" depends on it.
+  timeZone    String    @db.VarChar(64)
+  lastUsedAt  DateTime? @db.Timestamptz(3)
+  expiresAt   DateTime  @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  member WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@index([workspaceId, userId])
+  /// Expired keys are deleted whenever a new one is made.
   @@index([expiresAt])
 }
 

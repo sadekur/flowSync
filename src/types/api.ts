@@ -28,6 +28,15 @@ export interface WorkspaceInvite {
   createdAt: string;
 }
 
+// Mirrors McpKeyDto: one of your own access keys for AI apps, without the key itself.
+export interface McpKey {
+  _id: string;
+  name: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
 // Mirrors InvitePreview: what /invite shows to whoever holds the link.
 export interface InvitePreview {
   email: string;

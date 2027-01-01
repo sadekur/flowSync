@@ -183,6 +183,8 @@ export async function resetPassword(input: ResetPasswordInput): Promise<string> 
   // Bumping tokenVersion signs out every other session: their refresh tokens
   // stop working (access tokens still live out their ~15 min).
   await prisma.user.update({ where: { id: userId }, data: { passwordHash, tokenVersion: { increment: 1 } } });
+  // Somebody else may have made an AI access key while they were in the account.
+  await prisma.mcpKey.deleteMany({ where: { userId } });
   // The link reached the inbox, which is all verification proves.
   await markEmailVerified(userId);
   return userId;

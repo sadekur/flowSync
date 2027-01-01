@@ -5,7 +5,8 @@ import { serverFetch } from "@/lib/server-fetch";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { StoreHydrator } from "@/store/StoreHydrator";
 import { WorkspaceMembers, type MemberSummary } from "@/components/workspaces/WorkspaceMembers";
-import type { WorkspaceInvite } from "@/types/api";
+import { McpAccess } from "@/components/workspaces/McpAccess";
+import type { McpKey, WorkspaceInvite } from "@/types/api";
 
 // GET /api/workspaces/:id populates owner and members.
 interface PopulatedWorkspace {
@@ -32,6 +33,9 @@ export default async function WorkspaceMembersPage({ params }: PageProps<"/works
     if (invitesRes.ok) ({ invites } = (await invitesRes.json()) as { invites: WorkspaceInvite[] });
   }
 
+  const keysRes = await serverFetch(`/api/workspaces/${workspace._id}/mcp-keys`);
+  const { mcpKeys } = keysRes.ok ? ((await keysRes.json()) as { mcpKeys: McpKey[] }) : { mcpKeys: [] };
+
   return (
     <div className="flex flex-1 flex-col">
       <StoreHydrator user={user} />
@@ -50,6 +54,7 @@ export default async function WorkspaceMembersPage({ params }: PageProps<"/works
           members={workspace.members}
           invites={invites}
         />
+        <McpAccess workspaceId={workspace._id} mcpKeys={mcpKeys} />
       </main>
     </div>
   );

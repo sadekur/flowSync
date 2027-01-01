@@ -25,7 +25,8 @@ import { searchByMeaning } from "./search";
 /** Set by the server from the checked request, never by Gemini. */
 export interface AgentContext {
   workspaceId: string;
-  projectId: string;
+  /** The project the asker has open; null for AI apps connected over MCP, which have none. */
+  projectId: string | null;
   userId: string;
   /** The asker's current date, YYYY-MM-DD. */
   today: string;
@@ -39,19 +40,19 @@ const MAX_MEMBERS = 100;
 const MAX_DESCRIPTION_LENGTH = 300;
 const MAX_CHAT_LENGTH = 500;
 
-const listTasksInput = z.strictObject({
+export const listTasksInput = z.strictObject({
   project: projectInput,
   status: z.enum(TaskStatus).optional().describe("Only tasks with this status."),
   overdueOnly: z.boolean().optional().describe("Only unfinished tasks whose due date has passed."),
   assignedToMeOnly: z.boolean().optional().describe("Only tasks assigned to the person asking."),
 });
 
-const searchInput = z.strictObject({
+export const searchInput = z.strictObject({
   query: z.string().trim().min(1).max(300).describe("What to look for, as a short phrase. Any language."),
 });
 
 /** For tools that take no input. Strict, so an invented project or workspace id is an error. */
-const noInput = z.strictObject({});
+export const noInput = z.strictObject({});
 
 /** Every tool: a name, when to use it, and the inputs it takes. */
 const allTools: (Interactions.Tool & { name: string })[] = [
@@ -158,7 +159,7 @@ async function describeTasks(tasks: Task[], context: AgentContext) {
 
 async function runListTasks(rawInput: unknown, context: AgentContext): Promise<unknown> {
   const filters = listTasksInput.parse(rawInput);
-  const projectId = filters.project ? (await findProject(filters.project, context)).id : context.projectId;
+  const { id: projectId } = await findProject(filters.project, context);
   const matches = (await listTasks(projectId)).filter(
     (task) =>
       (!filters.status || task.status === filters.status) &&
@@ -224,7 +225,7 @@ async function runListProjects(rawInput: unknown, context: AgentContext): Promis
     projects: projects.slice(0, MAX_PROJECTS).map((project) => ({
       name: project.name,
       description: project.description?.slice(0, MAX_DESCRIPTION_LENGTH) ?? null,
-      isOpen: project.id === context.projectId,
+      ...(context.projectId ? { isOpen: project.id === context.projectId } : {}),
       tasks: {
         todo: count(project.id, "todo"),
         inProgress: count(project.id, "in_progress"),
@@ -261,7 +262,9 @@ async function runListMembers(rawInput: unknown, context: AgentContext): Promise
         name: user.name,
         isOwner: user.id === workspace.ownerId,
         isAsker: user.id === context.userId,
-        unfinishedTasksInOpenProject: own.find((row) => row.projectId === context.projectId)?._count ?? 0,
+        ...(context.projectId
+          ? { unfinishedTasksInOpenProject: own.find((row) => row.projectId === context.projectId)?._count ?? 0 }
+          : {}),
         unfinishedTasksInWorkspace: own.reduce((sum, row) => sum + row._count, 0),
       };
     }),

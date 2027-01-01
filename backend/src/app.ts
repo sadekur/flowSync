@@ -16,6 +16,7 @@ import { messageRouter } from "./routes/message.routes";
 import { notificationRouter } from "./routes/notification.routes";
 import { inviteRouter } from "./routes/invite.routes";
 import { agentRouter } from "./routes/agent.routes";
+import { mcpRouter } from "./routes/mcp.routes";
 import { notFound } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
 
@@ -56,6 +57,7 @@ export function createApp(): Express {
   app.use("/api", notificationRouter);
   app.use("/api", inviteRouter);
   app.use("/api", agentRouter);
+  app.use("/api", mcpRouter);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -23,8 +23,9 @@ export async function findProject(
   name: string | undefined,
   context: AgentContext,
 ): Promise<{ id: string; name: string }> {
+  if (!name && !context.projectId) throw toolInputError("Say which project: list_projects has the names.");
   const projects = await prisma.project.findMany({
-    where: { workspaceId: context.workspaceId, ...(name ? {} : { id: context.projectId }) },
+    where: { workspaceId: context.workspaceId, ...(name ? {} : { id: context.projectId! }) },
     select: { id: true, name: true },
   });
   const matches = name ? projects.filter((project) => sameText(project.name, name)) : projects;
