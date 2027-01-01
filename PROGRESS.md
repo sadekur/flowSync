@@ -404,7 +404,7 @@
   - Frontend: `McpAccess.tsx` on the workspace page (**Members & invites**)
   - `npm test` passes 243/243. Checked with the real Claude Code against the local server (throwaway data): it answered from the tools, and couldn't change a task
   - Not checked: Cursor, and the section while logged in
-  - Not deployed yet: `release` also needs the migration, which the build runs itself
+  - Live since 2027-01-01 (deployed by the user). `/api/mcp` answers there and refuses a wrong key; not yet tried there with a real key
 - [ ] Pending for the user:
   - Ask the live AI one question while logged in (`GEMINI_API_KEY` was added in Vercel and redeployed on 2026-12-31; no question had been logged yet)
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
