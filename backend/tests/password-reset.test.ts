@@ -90,6 +90,10 @@ describe("POST /api/auth/reset-password", () => {
     const otherDevice = anonymous();
     expect((await otherDevice.post("/api/auth/login", { email: alice.email, password: alice.password })).status).toBe(200);
 
+    const workspace = await alice.client.post("/api/workspaces", { name: "Mine" });
+    await alice.client.post(`/api/workspaces/${workspace.body.workspace._id}/mcp-keys`, { name: "Laptop" });
+    expect(await prisma.mcpKey.count()).toBe(1);
+
     // Reset from the browser she's logged in on: its cookies are cleared.
     const res = await alice.client.post("/api/auth/reset-password", { token, password: "brand-new-pass" });
     expect(res.status).toBe(200);
@@ -100,6 +104,9 @@ describe("POST /api/auth/reset-password", () => {
 
     // Her other session can no longer refresh.
     expect((await otherDevice.post("/api/auth/refresh")).status).toBe(401);
+
+    // Nor can an AI app that had an access key.
+    expect(await prisma.mcpKey.count()).toBe(0);
 
     // Single use.
     const again = await anonymous().post("/api/auth/reset-password", { token, password: "another-pass-1" });
