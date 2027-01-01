@@ -398,7 +398,9 @@
   - Not checked: `docker-compose.yml` now uses `pgvector/pgvector:pg16`, and the migration hasn't run on Neon
 - [x] AI agent, evals (2026-12-30): `npm run eval`, 25 questions to the real Gemini, marked by code
   - First run 23/25. One was a real mistake (it proposed only one of two tasks asked for), fixed in the tool's description; the other was a badly worded question. Then 25/25
+- [x] AI agent on the live site (2026-12-31): code, migrations and the privacy notice for the free key are deployed (`release`)
 - [ ] Pending for the user:
+  - Ask the live AI one question while logged in (`GEMINI_API_KEY` was added in Vercel and redeployed on 2026-12-31; no question had been logged yet)
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
   - Running `docker compose up` once Docker is installed
 
