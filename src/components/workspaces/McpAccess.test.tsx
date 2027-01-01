@@ -37,7 +37,7 @@ it("shows a new key once, inside the setup for each app, and hides it when it's 
   const [path, init] = vi.mocked(apiFetch).mock.calls[0]!;
   expect(path).toBe("/api/workspaces/ws1/mcp-keys");
   expect(JSON.parse(init!.body as string)).toEqual({ name: "Laptop", timeZone: expect.any(String) });
-  expect(await screen.findByText(/^claude mcp add .*\/api\/mcp --header "Authorization: Bearer flowsync_mcp_secret"$/)).toBeTruthy();
+  expect(await screen.findByText(/^claude mcp add --scope user .*\/api\/mcp --header "Authorization: Bearer flowsync_mcp_secret"$/)).toBeTruthy();
   expect(refresh).toHaveBeenCalled();
 
   vi.mocked(apiFetch).mockResolvedValueOnce(undefined);

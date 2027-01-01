@@ -14,7 +14,8 @@ function setupTexts(key: string): { label: string; text: string }[] {
   return [
     {
       label: "Claude Code: run this in a terminal",
-      text: `claude mcp add --transport http flowsync ${url} --header "Authorization: Bearer ${key}"`,
+      // User scope: the default only works in the folder where the command was run.
+      text: `claude mcp add --scope user --transport http flowsync ${url} --header "Authorization: Bearer ${key}"`,
     },
     { label: "Cursor: put this in ~/.cursor/mcp.json", text: JSON.stringify(config, null, 2) },
   ];
