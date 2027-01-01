@@ -314,6 +314,15 @@ Sections above describe MongoDB as it was when each step was built. This one ove
 
 - **The live site uses the free Gemini key** (the user's choice, 2026-12-31), so Google may use what visitors' workspaces send. The app says this right where people type: always under the Ask AI box, and in the chat once a message contains `@agent`. With a paid key, remove or reword both notices.
 
+## MCP: FlowSync's tools for other AI apps
+
+- **Inside the existing backend (`/api/mcp`), not a separate server.** It reuses the agent's reading tools and runs where the database already is. Stateless: a fresh server per request, which suits Vercel Functions.
+- **Read-only.** Changes need a person's approval, and the Approve card is in our page. An AI app's own "allow this tool?" question isn't ours to rely on.
+- **Access keys instead of OAuth.** Claude Code and Cursor accept a header, and a key is small enough to understand. The price: the claude.ai website's connectors expect a login page (OAuth), so they can't connect yet.
+- **One key opens one workspace, as one person.** A leaked key exposes only that, can't write, and ends after 90 days. Only its sha256 is stored. The `flowsync_mcp_` prefix makes a leaked one easy to spot.
+- **A key belongs to the membership row** (`ON DELETE CASCADE`), so removing a member can't leave a working key behind. A password reset deletes the person's keys, as it signs out their sessions.
+- **The official SDK v2** (`@modelcontextprotocol/server`), which also answers apps that speak the older protocol. Both are tested with a real client.
+
 ## UI pass
 
 - **Shared controls live in `globals.css`** as four `@layer components` classes over colour tokens, instead of the same long class lists copied into every form. Tokens switch for dark mode in one place, so components rarely need `dark:`.

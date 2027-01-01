@@ -399,6 +399,12 @@
 - [x] AI agent, evals (2026-12-30): `npm run eval`, 25 questions to the real Gemini, marked by code
   - First run 23/25. One was a real mistake (it proposed only one of two tasks asked for), fixed in the tool's description; the other was a badly worded question. Then 25/25
 - [x] AI agent on the live site (2026-12-31): code, migrations and the privacy notice for the free key are deployed (`release`)
+- [x] MCP (2027-01-01): AI apps such as Claude Code and Cursor can read a workspace
+  - Backend: `mcp/server.ts` (the four reading tools), `services/mcpKey.service.ts`, `/api/mcp` and `/workspaces/:id/mcp-keys`; migration `mcp_keys` (table `McpKey`)
+  - Frontend: `McpAccess.tsx` on the workspace page (**Members & invites**)
+  - `npm test` passes 243/243. Checked with the real Claude Code against the local server (throwaway data): it answered from the tools, and couldn't change a task
+  - Not checked: Cursor, and the section while logged in
+  - Not deployed yet: `release` also needs the migration, which the build runs itself
 - [ ] Pending for the user:
   - Ask the live AI one question while logged in (`GEMINI_API_KEY` was added in Vercel and redeployed on 2026-12-31; no question had been logged yet)
   - A logged-in browser pass (dashboard, task status, chat between two tabs, presence), locally and at https://flowsync-eight.vercel.app
@@ -407,7 +413,7 @@
 ## Next Steps
 
 AI agent, one step at a time, each started by the user:
-- later: MCP
+- nothing planned. Ideas: OAuth for MCP (claude.ai connectors), proposing changes over MCP
 
 All 13 build steps in `PLANNING.md` are done. Post-MVP candidates (not started):
 - a nonce-based CSP for the Next.js pages (`proxy.ts`)
